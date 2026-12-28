@@ -6,6 +6,7 @@ import { purchase } from "./items";
 import { afloat, blocked, groundAt, inBox, LAND, onLand, piers, shop, solids, type P } from "./map";
 import { box, createPerson, flatColors } from "./person";
 import type { Save } from "./save";
+import type { Noise } from "./sound";
 import { models } from "./vehicles";
 
 const EYE = 1.7, WALK = 5, RUN = 14, FLY = 90, BOARDING = 0.9; // metres, metres per second, seconds
@@ -261,6 +262,12 @@ export function createPlayer(scene: THREE.Scene, camera: THREE.PerspectiveCamera
     /** Stops the vehicle dead, after a collision. */
     crash() { throttle = 0; },
     get riding() { return mode === "ride"; },
+    get noise(): Noise {
+      return {
+        step: Math.floor(stride / Math.PI), thrust, wind: mode === "fly" ? Math.min(1, velocity.length() / FLY) : 0,
+        engine: mode === "ride" ? { craft, pace: Math.min(1, Math.abs(throttle) / CRAFT[craft].top) } : mode === "sail" ? { craft: "abra", pace: 0.5 } : null,
+      };
+    },
     buy(i: number) {
       Object.assign(save, purchase(i, save.wallet, save.owned));
     },

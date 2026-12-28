@@ -1,6 +1,7 @@
 import { Title } from "@solidjs/meta";
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { items, type ItemId } from "~/game/items";
+import { loadMuted, storeMuted } from "~/game/save";
 import { touchHint } from "~/game/touch";
 import { keepOffline } from "~/offline";
 import { Actions, goLandscape, tap, TouchControls } from "~/touch";
@@ -43,7 +44,7 @@ const LockIcon = () => (
 
 export default function Home() {
   let canvas!: HTMLCanvasElement, minimap!: HTMLCanvasElement;
-  let game: { stop(): void; setThird(v: boolean): void; buy(i: number): void; shopPictures: string[] } | undefined;
+  let game: { stop(): void; setThird(v: boolean): void; setMuted(v: boolean): void; buy(i: number): void; shopPictures: string[] } | undefined;
   const [status, setStatus] = createSignal<"loading" | "ready" | "playing" | "failed">("loading");
   const [zone, setZone] = createSignal("");
   const [prompt, setPrompt] = createSignal("");
@@ -62,9 +63,12 @@ export default function Home() {
     setStatus("playing");
   };
   const toggleView = () => setThird(v => !v);
+  const [muted, setMuted] = createSignal(false);
+  const toggleSound = () => storeMuted(setMuted(v => !v));
 
   onMount(() => {
     let gone = false;
+    setMuted(loadMuted());
     setTouch(matchMedia("(pointer: coarse)").matches);
     setCanTurn(document.fullscreenEnabled && "lock" in screen.orientation);
     setInstall(touch() && !document.fullscreenEnabled && !matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
@@ -80,11 +84,15 @@ export default function Home() {
       const v = third();
       if (status() !== "loading") game?.setThird(v);
     });
+    createEffect(() => {
+      const v = muted();
+      if (status() !== "loading") game?.setMuted(v);
+    });
     // Browser only: three.js and the canvas textures cannot run on the server.
     import("~/game/game")
       .then(({ startGame }) => {
         if (gone) return;
-        game = startGame(canvas, minimap, { zone: setZone, prompt: setPrompt, job: setJob, wallet: setWallet, owned: setOwned, toggleView, locked: v => {
+        game = startGame(canvas, minimap, { zone: setZone, prompt: setPrompt, job: setJob, wallet: setWallet, owned: setOwned, toggleView, toggleSound, locked: v => {
           setStatus(v ? "playing" : "ready");
           if (v) setShopping(false);
         } });
@@ -154,12 +162,15 @@ export default function Home() {
                   <button onClick={() => { tap(`Digit${i() + 1}`); play(); }}>{name}</button>
                 )}</For>
               </div>
-              <div class="travel"><Actions owned={owned()} done={play} /></div>
               <Show when={install()}><p>For full screen: Share, then Add to Home Screen</p></Show>
             </Show>
+            <div class="travel">
+              <Show when={touch()}><Actions owned={owned()} done={play} /></Show>
+              <button onClick={toggleSound}>Sound: {muted() ? "off" : "on"}</button>
+            </div>
             <p class="keys">
               <Show when={!touch()} fallback={<>Stick: walk, push to the edge to run. Drag the view to look around.<br /></>}>
-              <kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> board, pick up, start a job <kbd>V</kbd> change camera
+              <kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> board, pick up, start a job <kbd>V</kbd> change camera <kbd>M</kbd> sound
               <br />
               <kbd>F</kbd> fly (<kbd>Space</kbd> up, <kbd>C</kbd> down) <kbd>Esc</kbd> pause, free the mouse
               <br />

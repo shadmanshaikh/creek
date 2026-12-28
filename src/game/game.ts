@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import type { ItemId } from "./items";
 import { createJobs } from "./jobs";
-import { blueLine, buildings, corners, crossing, decks, lands, metro, parks, places, ring, roads, shop, stall, streets, zones, type P } from "./map";
+import { blueLine, buildings, corners, crossing, decks, groundAt, lands, metro, parks, places, ring, roads, shop, stall, streets, zones, type P } from "./map";
 import { createPlayer } from "./player";
 import { load, store } from "./save";
+import { createSound } from "./sound";
 import { course } from "./spots";
 import { createPolice } from "./traffic";
 import { pictures } from "./vehicles";
@@ -18,6 +19,7 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
   owned(ids: ItemId[]): void;
   locked(v: boolean): void;
   toggleView(): void;
+  toggleSound(): void;
 }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   // Phones pack 2 to 3 pixels into one CSS pixel: below half of that the picture looks blurry.
@@ -38,6 +40,7 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
   const keys = new Set<string>();
   const save = load();
   const player = createPlayer(world.scene, camera, keys, save), jobs = createJobs(world.scene, save, player), police = createPolice(save), { pos } = player, dir = new THREE.Vector3();
+  const sound = createSound();
   player.goTo(places[0]);
 
   addEventListener("keydown", e => {
@@ -52,6 +55,7 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
     if (e.code === "KeyF") player.toggleFly();
     if (e.code === "KeyE") player.use(), jobs.use();
     if (e.code === "KeyV") on.toggleView();
+    if (e.code === "KeyM") on.toggleSound();
     if (e.code === "Space") e.preventDefault();
   }, listen);
   addEventListener("keyup", e => keys.delete(e.code), listen);
@@ -99,7 +103,8 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
     jobs.update(dt);
     const { driving } = player, hit = driving && driving.speed > 3 ? world.hit(pos.x, pos.z, driving.heading) : null;
     police.update(dt, [pos.x, pos.z], driving, hit);
-    if (hit) player.crash();
+    if (hit) player.crash(), sound.crash();
+    sound.update(player.noise, [[25, 0], [-25, 0], [0, 25], [0, -25]].filter(([x, z]) => groundAt([pos.x + x, pos.z + z]) === null).length / 4);
     adapt(now);
     world.update(dt, pos);
     renderer.render(world.scene, camera);
@@ -109,10 +114,20 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
     const near = player.sailing ? "Dubai Creek" : zones.reduce((a, b) => (d(b) < d(a) ? b : a)).name;
     if (near !== zone) on.zone((zone = near));
     const hint = police.message || jobs.message || player.prompt || jobs.prompt, status = [jobs.status, police.status, player.status].filter(Boolean).join("\n");
-    if (hint !== prompt) on.prompt((prompt = hint));
+    if (hint !== prompt) {
+      if (hint.startsWith("Splash")) sound.splash();
+      if (/^(Job cancelled|Out of time)/.test(hint)) sound.fail();
+      on.prompt((prompt = hint));
+    }
     if (status !== job) on.job((job = status));
+    const bought = owned && save.owned !== owned;
     if (save.owned !== owned) on.owned((owned = save.owned));
     if (save.wallet !== wallet) { // every purchase and payment changes the wallet, so this saves them all
+      const gain = save.wallet - wallet; // NaN on the first frame, which plays nothing
+      if (bought) sound.bought();
+      else if (gain >= 10) sound.reward();
+      else if (gain > 0) sound.coin();
+      else if (gain < 0) sound.pay();
       on.wallet((wallet = save.wallet));
       store(save);
     }
@@ -121,10 +136,12 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
 
   return {
     setThird: player.setThird,
+    setMuted: sound.setMuted,
     buy: player.buy,
     shopPictures,
     stop() {
       off.abort();
+      sound.stop();
       renderer.setAnimationLoop(null);
       timer.dispose();
       controls.dispose();

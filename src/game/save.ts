@@ -19,3 +19,9 @@ export const load = () => {
 export const store = (s: Save) => {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {}
 };
+export const loadMuted = () => {
+  try { return localStorage.getItem(KEY + "-muted") === "true"; } catch { return false; }
+};
+export const storeMuted = (v: boolean) => {
+  try { localStorage.setItem(KEY + "-muted", String(v)); } catch {}
+};
