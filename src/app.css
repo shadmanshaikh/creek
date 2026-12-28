@@ -1,0 +1,345 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #1c1a17;
+  color: #fff;
+  font-family: "Courier New", ui-monospace, monospace;
+  font-weight: 700;
+}
+.view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hud {
+  position: fixed;
+  left: 24px;
+  bottom: 64px;
+  pointer-events: none;
+}
+.hud canvas {
+  display: block;
+  border: 4px solid #2b2b2b;
+  outline: 2px solid #8b8b8b;
+}
+.hud p {
+  margin: 8px 0 0;
+  font-size: 20px;
+  text-shadow: 2px 2px 0 #333;
+}
+.wallet {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 2; /* above the pause menu */
+  display: flex;
+  gap: 8px;
+  font-size: 20px;
+}
+.wallet p {
+  margin: 0;
+  padding: 6px 14px;
+  background: #3a2416e6;
+  border: 3px solid;
+  border-color: #b8733a #24140b #24140b #b8733a;
+  text-shadow: 2px 2px 0 #24140b;
+}
+.wallet b {
+  color: #ffd24a;
+  font-size: 1.3em;
+  vertical-align: middle;
+}
+.wallet svg,
+.shop svg {
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: middle;
+}
+.shop {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: min(960px, 94vw);
+  max-height: calc(100vh - 180px); /* clear of the wallet row */
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 20px 24px;
+  transform: translate(-50%, -50%);
+  background: #14161fee;
+  border: 3px solid #8b8b8b;
+  font-size: 18px;
+  text-align: center;
+}
+.shop h2,
+.shop h3,
+.shop p {
+  margin: 0;
+}
+.shop ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+  padding: 0;
+  list-style: none;
+}
+.shop li {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  background: #ffffff14;
+  border: 2px solid #5a5d6b;
+}
+.shop img {
+  width: 100%;
+  height: auto;
+}
+.shop p {
+  color: #ffd98a;
+  font-size: 20px;
+}
+.shop li button:enabled {
+  background: #3f8f4a;
+}
+.shop small {
+  min-height: 1.3em;
+  color: #cfd2dc;
+}
+.prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 18%;
+  margin: 0;
+  padding: 10px 18px;
+  transform: translateX(-50%);
+  background: #000a;
+  border: 2px solid #8b8b8b;
+  font-size: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+.job {
+  position: fixed;
+  top: 24px;
+  left: 24px;
+  margin: 0;
+  padding: 8px 14px;
+  background: #000a;
+  border: 2px solid #ffd24a;
+  font-size: 18px;
+  white-space: pre-line;
+}
+.job:empty,
+.prompt:empty {
+  display: none;
+}
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #0007;
+  text-align: center;
+  text-shadow: 2px 2px 0 #333;
+}
+.menu h1 {
+  margin: 0 0 12px;
+  font-size: clamp(40px, 8vw, 88px);
+}
+button {
+  padding: 6px 16px;
+  border: 3px solid;
+  border-color: #c6c6c6 #555 #555 #c6c6c6;
+  background: #7a7a7a;
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.menu .start {
+  width: min(340px, 90vw);
+  padding: 14px;
+  border-width: 5px;
+  border-color: #8fdc9a #1d4a25 #1d4a25 #8fdc9a;
+  background: #3f8f4a;
+  font-size: 32px;
+}
+.menu .start:hover,
+.menu .start:focus-visible {
+  background: #357a3f;
+}
+.menu .start:active {
+  border-color: #1d4a25 #8fdc9a #8fdc9a #1d4a25;
+}
+.menu .start svg {
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.08em;
+}
+button:disabled {
+  background: #4a4c55;
+  cursor: not-allowed;
+}
+button:enabled:hover,
+button:focus-visible {
+  background: #6b78b8;
+  outline: 2px solid #fff;
+}
+.keys {
+  line-height: 2.2;
+}
+kbd {
+  margin-left: 12px;
+  padding: 3px 8px;
+  border: 2px solid #8b8b8b;
+  background: #000a;
+  font: 600 14px ui-monospace, Consolas, monospace;
+}
+.rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 3; /* above everything */
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  background: #14161f;
+  font-size: 24px;
+  text-align: center;
+}
+.stick {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  width: 130px;
+  height: 130px;
+  box-sizing: border-box;
+  border: 3px solid #fff8;
+  border-radius: 50%;
+  background: #0006;
+}
+.stick div {
+  width: 54px;
+  height: 54px;
+  margin: 35px;
+  border-radius: 50%;
+  background: #fffb;
+}
+.pad {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-flow: row-reverse wrap-reverse;
+  gap: 8px;
+  width: 256px;
+  pointer-events: none; /* the gaps still look around */
+}
+.pad button {
+  width: 80px;
+  height: 50px;
+  padding: 0;
+  background: #000a;
+  font-size: 15px;
+  pointer-events: auto;
+}
+.pad button:active {
+  background: #6b78b8;
+}
+.travel {
+  display: flex;
+  gap: 8px;
+}
+@media (pointer: coarse) {
+  .view,
+  .touch {
+    touch-action: none;
+  }
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  button {
+    touch-action: manipulation;
+  }
+  .hud {
+    top: 12px;
+    bottom: auto;
+    left: 12px;
+  }
+  .hud canvas {
+    width: 130px;
+    height: 90px;
+  }
+  .hud p {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .wallet {
+    top: 12px;
+    right: 12px;
+    font-size: 16px;
+  }
+  .wallet button {
+    font-size: 16px;
+  }
+  .job {
+    top: 66px; /* below the wallet row */
+    left: 164px;
+    max-width: calc(100vw - 210px);
+    font-size: 13px;
+  }
+  .prompt {
+    bottom: 16px;
+    box-sizing: border-box;
+    left: 166px;
+    right: 284px;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 8px 12px;
+    transform: none;
+    font-size: 14px;
+  }
+  .shop {
+    top: 68px;
+    max-height: calc(100dvh - 76px);
+    padding: 12px;
+    transform: translateX(-50%);
+  }
+  .menu {
+    gap: 8px;
+    padding-top: 40px; /* clear of the wallet row */
+  }
+  .menu h1 {
+    margin: 0;
+    font-size: 36px;
+  }
+  .menu .start {
+    padding: 8px;
+    font-size: 26px;
+  }
+  .travel button {
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+  .keys {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  .rotate {
+    display: flex;
+  }
+}
