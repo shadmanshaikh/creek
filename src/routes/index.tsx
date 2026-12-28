@@ -135,7 +135,7 @@ export default function Home() {
         </section>
       </Show>
       <p class="job">{hint(job())}</p>
-      <Show when={touch() && status() === "playing" && !shopping() && prompt().startsWith("Press E")} fallback={<p class="prompt" role="status">{shopping() ? "" : hint(prompt())}</p>}>
+      <Show when={touch() && status() === "playing" && !shopping() && prompt().includes("Press E to")} fallback={<p class="prompt" role="status">{shopping() ? "" : hint(prompt())}</p>}>
         <button class="prompt" onClick={() => tap("KeyE")}>{hint(prompt())}</button>
       </Show>
       <Show when={touch() && status() === "playing" && !shopping()}>
