@@ -1,12 +1,13 @@
 // Touch controls send the keys the game already listens to. Pure, so tests can check them.
-/** On-screen buttons by key code, from the bottom right corner. */
-export const labels = { KeyE: "Use", Space: "Up", KeyC: "Down", KeyV: "Camera", KeyF: "Fly", KeyR: "Scooter", KeyJ: "Jet", KeyT: "Car", KeyB: "Boat" };
+/** Buttons in the pause menu by key code. */
+export const labels = { KeyV: "Camera", KeyF: "Fly", KeyR: "Scooter", KeyJ: "Jet", KeyT: "Car", KeyB: "Boat" };
 
 /** Rewords a keyboard hint for the on-screen buttons. */
 export const touchHint = (text: string) => text
   .replace("Press Esc, then click", "Tap")
-  .replace(/Press ([A-Z])\b/, (all, k) => { const name = labels[`Key${k}` as keyof typeof labels]; return name ? `Tap ${name}` : all; })
-  .replace("hold Space", `hold ${labels.Space}`);
+  .replace("Press E to", "Tap here to")
+  .replace(/Press ([A-Z])\b/, (all, k) => { const name = labels[`Key${k}` as keyof typeof labels]; return name ? `Pause, then tap ${name}` : all; })
+  .replace("hold Space", "hold Up");
 
 export const stickKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ShiftLeft"];
 /** Keys held by a stick pushed to (x, y), where 1 is the rim and y points down. The rim runs. */

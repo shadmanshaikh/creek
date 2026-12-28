@@ -1,0 +1,10 @@
+{
+  "name": "Creek Harbour",
+  "short_name": "Creek Harbour",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1c1a17",
+  "theme_color": "#1c1a17",
+  "icons": [{ "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon" }]
+}

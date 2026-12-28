@@ -10,6 +10,7 @@ export default createHandler(() => (
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta name="description" content="Explore a voxel Dubai Creek Harbour in your browser: walk, ride, sail and fly, and earn dirhams on the way." />
           <meta name="theme-color" content="#1c1a17" />
+          <link rel="manifest" href="/manifest.webmanifest" />
           <link rel="icon" href="/favicon.ico" />
           {assets}
         </head>

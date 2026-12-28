@@ -2,7 +2,7 @@ import { Title } from "@solidjs/meta";
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { items, type ItemId } from "~/game/items";
 import { touchHint } from "~/game/touch";
-import { goLandscape, tap, TouchControls } from "~/touch";
+import { Actions, goLandscape, tap, TouchControls } from "~/touch";
 
 /** Pixel-art shopfront with a striped awning. */
 const ShopIcon = () => (
@@ -53,12 +53,12 @@ export default function Home() {
   const [third, setThird] = createSignal(true);
   const [touch, setTouch] = createSignal(false);
   const [canTurn, setCanTurn] = createSignal(false);
+  const [install, setInstall] = createSignal(false);
   const hint = (text: string) => (touch() ? touchHint(text) : text);
   const play = () => {
     setShopping(false);
     if (!touch()) return canvas.requestPointerLock();
     setStatus("playing");
-    goLandscape();
   };
   const toggleView = () => setThird(v => !v);
 
@@ -66,6 +66,11 @@ export default function Home() {
     let gone = false;
     setTouch(matchMedia("(pointer: coarse)").matches);
     setCanTurn(document.fullscreenEnabled && "lock" in screen.orientation);
+    setInstall(touch() && !document.fullscreenEnabled && !matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches);
+    // Any tap hides the browser bars, also after the player swiped them back in.
+    const tapped = () => { if (!document.fullscreenElement || innerHeight > innerWidth) goLandscape(); };
+    if (touch()) document.addEventListener("pointerup", tapped);
+    onCleanup(() => document.removeEventListener("pointerup", tapped));
     onCleanup(() => {
       gone = true;
       game?.stop();
@@ -130,9 +135,11 @@ export default function Home() {
         </section>
       </Show>
       <p class="job">{hint(job())}</p>
-      <p class="prompt" role="status">{shopping() ? "" : hint(prompt())}</p>
+      <Show when={touch() && status() === "playing" && !shopping() && prompt().startsWith("Press E")} fallback={<p class="prompt" role="status">{shopping() ? "" : hint(prompt())}</p>}>
+        <button class="prompt" onClick={() => tap("KeyE")}>{hint(prompt())}</button>
+      </Show>
       <Show when={touch() && status() === "playing" && !shopping()}>
-        <TouchControls owned={owned()} />
+        <TouchControls jet={job().includes("Jet fuel")} />
       </Show>
       <Show when={status() !== "playing" && !shopping()}>
         <div class="menu">
@@ -145,6 +152,8 @@ export default function Home() {
                   <button onClick={() => { tap(`Digit${i() + 1}`); play(); }}>{name}</button>
                 )}</For>
               </div>
+              <div class="travel"><Actions owned={owned()} done={play} /></div>
+              <Show when={install()}><p>For full screen: Share, then Add to Home Screen</p></Show>
             </Show>
             <p class="keys">
               <Show when={!touch()} fallback={<>Stick: walk, push to the edge to run. Drag the view to look around.<br /></>}>
@@ -168,7 +177,7 @@ export default function Home() {
       </Show>
       <div class="rotate">
         <p>Turn your phone sideways to play</p>
-        <Show when={canTurn()}><button onClick={goLandscape}>Go landscape</button></Show>
+        <Show when={canTurn()}><button>Go landscape</button></Show>
       </div>
     </main>
   );

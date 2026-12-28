@@ -20,8 +20,9 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
   toggleView(): void;
 }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  const sharpest = Math.min(devicePixelRatio, 1.5);
-  let ratio = Math.min(sharpest, 1);
+  // Phones pack 2 to 3 pixels into one CSS pixel: below half of that the picture looks blurry.
+  const sharpest = Math.min(devicePixelRatio, 2), softest = Math.min(sharpest, Math.max(0.7, devicePixelRatio / 2));
+  let ratio = Math.max(softest, Math.min(sharpest, 1));
   renderer.setPixelRatio(ratio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.85;
@@ -81,7 +82,7 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
     frames++;
     if (now - since < 2000) return;
     const fps = (frames * 1000) / (now - since);
-    const next = THREE.MathUtils.clamp(ratio + (fps < 32 ? -0.1 : fps > 55 ? 0.1 : 0), Math.min(0.7, sharpest), sharpest);
+    const next = THREE.MathUtils.clamp(ratio + (fps < 32 ? -0.1 : fps > 55 ? 0.1 : 0), softest, sharpest);
     if (since && next !== ratio) renderer.setPixelRatio((ratio = next));
     since = now;
     frames = 0;
