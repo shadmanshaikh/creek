@@ -1,10 +1,19 @@
 {
+  "id": "/",
   "name": "Creek Harbour",
   "short_name": "Creek Harbour",
+  "description": "Explore a voxel Dubai Creek Harbour: walk, ride, sail and fly, and earn dirhams on the way.",
+  "lang": "en",
   "start_url": "/",
+  "scope": "/",
   "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#1c1a17",
   "theme_color": "#1c1a17",
-  "icons": [{ "src": "/favicon.ico", "sizes": "any", "type": "image/x-icon" }]
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

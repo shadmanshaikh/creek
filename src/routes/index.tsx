@@ -2,6 +2,7 @@ import { Title } from "@solidjs/meta";
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { items, type ItemId } from "~/game/items";
 import { touchHint } from "~/game/touch";
+import { keepOffline } from "~/offline";
 import { Actions, goLandscape, tap, TouchControls } from "~/touch";
 
 /** Pixel-art shopfront with a striped awning. */
@@ -88,6 +89,7 @@ export default function Home() {
           if (v) setShopping(false);
         } });
         setStatus("ready");
+        if (import.meta.env.PROD) keepOffline().catch(console.warn); // the game plays on without it
       })
       .catch(e => {
         console.error(e);
