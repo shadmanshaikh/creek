@@ -248,12 +248,21 @@ button.prompt {
 }
 .travel {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
 @media (pointer: coarse) {
   .view,
   .touch {
     touch-action: none;
+  }
+  .cheats {
+    margin-top: 8px; /* the on-screen keyboard covers the lower half */
+  }
+  .cheats input {
+    -webkit-user-select: text; /* iPhones block typing without it, see body */
+    user-select: text;
   }
   body {
     -webkit-user-select: none;

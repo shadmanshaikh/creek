@@ -170,7 +170,10 @@ export default function Home() {
               <Show when={install()}><p>For full screen: Share, then Add to Home Screen</p></Show>
             </Show>
             <div class="travel">
-              <Show when={touch()}><Actions owned={owned()} done={play} /></Show>
+              <Show when={touch()}>
+                <Actions owned={owned()} done={play} />
+                <button onClick={openCheats}>Cheats</button>
+              </Show>
               <button onClick={toggleSound}>Sound: {muted() ? "off" : "on"}</button>
             </div>
             <p class="keys">
