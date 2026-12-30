@@ -190,11 +190,11 @@ export const places = [
 /** Names shown for the area the player is in. */
 export const zones = [
   ...places,
-  { name: "Address Creek Harbour", at: m(484, 312) },
-  { name: "Vida Creek Harbour", at: m(503, 414) },
+  { name: "Pearl Dhow Hotel", at: m(484, 312) },
+  { name: "Lantern Fish Hotel", at: m(503, 414) },
   { name: "Al Jadaf Marine Station", at: m(415, 65) },
   { name: "Al Jadaf", at: m(180, 170) },
-  { name: "Festival City", at: m(860, 200) },
+  { name: "Carnival City", at: m(860, 200) },
   { name: "Ras Al Khor", at: m(700, 620) },
 ];
 
@@ -204,15 +204,15 @@ export const stands = [66.5, 71.5, 76.5, 81.5].map(z => ({ x: -158, z, w: 5.4, d
 /** Karak stalls, all open to the west: marina plaza, promenade, Central Park and Creek Beach. */
 export const stalls = ([["CREEK KARAK", -156, 30], ["SUNSET KARAK", -212, -362], ["KARAK GARDEN", 126, -186], ["KARAK AL BAHAR", 492, 112]] as const)
   .map(([name, x, z]) => ({ name, x, z, w: 4, d: 4, rot: 0 }));
-/** Terrace of the KFC in Dubai Creek Residences South: a counter against the west front, and tables. */
-export const kfc = {
+/** Terrace of Creek Chicken in Marina Court South: a counter against the west front, and tables. */
+export const diner = {
   counter: { x: -228, z: 154, w: 1.2, d: 8, rot: 0 },
   tables: [[-237, 146], [-237, 162], [-243, 154], [-249, 146], [-249, 162]].map(([x, z]) => ({ x, z, w: 1.4, d: 1.4, rot: 0 })),
 };
 /** Small solid things that stand free on the ground. */
 export const props = [
   { ...shop, top: LAND + 4.6 }, ...stands.map(s => ({ ...s, top: LAND + 2.3 })), ...stalls.map(s => ({ ...s, top: LAND + 3.2 })),
-  { ...kfc.counter, top: LAND + 1.1 }, ...kfc.tables.map(s => ({ ...s, top: LAND + 1 })),
+  { ...diner.counter, top: LAND + 1.1 }, ...diner.tables.map(s => ({ ...s, top: LAND + 1 })),
 ];
 
 /** Game position of a place surveyed in metres east and south of Creek metro station.
@@ -222,61 +222,61 @@ const real = (x: number, y: number): P => {
   const i = Math.max(1, knots.findIndex(k => y <= k[0])), [[y0, z0], [y1, z1]] = [knots[i - 1], knots[i]];
   return [1.17 * (x - 677) + 111, z0 + ((y - y0) / (y1 - y0)) * (z1 - z0)];
 };
-/** Real places: name, position, width, depth, height, style. Positions and most heights are from OpenStreetMap (ODbL). */
+/** Landmarks: name, position, width, depth, height, style. Names are invented; positions and most heights are from OpenStreetMap (ODbL). */
 const landmarks: [string, P, number, number, number, Style][] = [
   // Creek Island
-  ["The Grand", real(367, 1280), 36, 28, 255, "glass"],
-  ["Creek Edge", real(697, 973), 36, 28, 165, "white"], ["Creek Edge", real(640, 1022), 32, 24, 90, "white"],
-  ["Creek Crescent", real(792, 1001), 32, 24, 95, "beige"],
-  ["Creek Rise", real(680, 1125), 32, 24, 140, "white"], ["Creek Rise", real(745, 1140), 32, 24, 120, "white"],
-  ["Island Park I", real(597, 1149), 40, 32, 44, "beige"], ["Island Park II", real(547, 1248), 40, 32, 44, "beige"],
-  ["Harbour Gate", real(833, 1200), 32, 28, 140, "glass"], ["Harbour Gate", real(833, 1285), 32, 28, 120, "glass"],
-  ["Creek Gate", real(822, 1399), 32, 28, 150, "white"], ["Creek Gate", real(783, 1488), 32, 28, 130, "white"], ["", real(895, 1462), 28, 28, 140, "glass"],
-  ["Creek Horizon", real(632, 1368), 32, 28, 161, "beige"], ["Creek Horizon", real(565, 1318), 32, 28, 113, "beige"],
-  ["Dubai Creek Residences North", real(401, 1356), 28, 28, 119, "white"], ["Dubai Creek Residences North", real(474, 1354), 28, 28, 129, "white"], ["Dubai Creek Residences North", real(456, 1410), 28, 28, 152, "white"],
-  ["Dubai Creek Residences South", real(406, 1639), 28, 28, 118, "white"], ["Dubai Creek Residences South", real(472, 1639), 28, 28, 129, "white"], ["Dubai Creek Residences South", real(453, 1576), 28, 28, 152, "white"],
-  ["Harbour Views", real(637, 1455), 32, 28, 207, "glass"], ["Harbour Views", real(637, 1530), 32, 28, 207, "glass"],
-  ["Creekside 18", real(579, 1620), 32, 24, 130, "beige"], ["Creekside 18", real(579, 1690), 32, 24, 130, "beige"],
-  ["17 Icon Bay", real(662, 1721), 32, 28, 165, "white"],
-  ["Palace Residences", real(835, 1600), 28, 28, 150, "beige"], ["Palace Residences", real(815, 1685), 28, 28, 130, "beige"],
-  ["The Cove", real(618, 1899), 32, 24, 44, "low"], ["The Cove", real(680, 1897), 28, 24, 95, "white"],
+  ["Golden Falcon", real(367, 1280), 36, 28, 255, "glass"],
+  ["Heron Point", real(697, 973), 36, 28, 165, "white"], ["Heron Point", real(640, 1022), 32, 24, 90, "white"],
+  ["Crescent Moon House", real(792, 1001), 32, 24, 95, "beige"],
+  ["Sunrise Heights", real(680, 1125), 32, 24, 140, "white"], ["Sunrise Heights", real(745, 1140), 32, 24, 120, "white"],
+  ["Palm Garden I", real(597, 1149), 40, 32, 44, "beige"], ["Palm Garden II", real(547, 1248), 40, 32, 44, "beige"],
+  ["Coral Gate", real(833, 1200), 32, 28, 140, "glass"], ["Coral Gate", real(833, 1285), 32, 28, 120, "glass"],
+  ["Dhow Gate", real(822, 1399), 32, 28, 150, "white"], ["Dhow Gate", real(783, 1488), 32, 28, 130, "white"], ["", real(895, 1462), 28, 28, 140, "glass"],
+  ["Blue Lantern", real(632, 1368), 32, 28, 161, "beige"], ["Blue Lantern", real(565, 1318), 32, 28, 113, "beige"],
+  ["Marina Court North", real(401, 1356), 28, 28, 119, "white"], ["Marina Court North", real(474, 1354), 28, 28, 129, "white"], ["Marina Court North", real(456, 1410), 28, 28, 152, "white"],
+  ["Marina Court South", real(406, 1639), 28, 28, 118, "white"], ["Marina Court South", real(472, 1639), 28, 28, 129, "white"], ["Marina Court South", real(453, 1576), 28, 28, 152, "white"],
+  ["Seagull Towers", real(637, 1455), 32, 28, 207, "glass"], ["Seagull Towers", real(637, 1530), 32, 28, 207, "glass"],
+  ["Tidewater 9", real(579, 1620), 32, 24, 130, "beige"], ["Tidewater 9", real(579, 1690), 32, 24, 130, "beige"],
+  ["Turquoise Wharf", real(662, 1721), 32, 28, 165, "white"],
+  ["Saffron Court", real(835, 1600), 28, 28, 150, "beige"], ["Saffron Court", real(815, 1685), 28, 28, 130, "beige"],
+  ["Lagoon House", real(618, 1899), 32, 24, 44, "low"], ["Lagoon House", real(680, 1897), 28, 24, 95, "white"],
   ["", real(288, 1886), 16, 12, 40, "low"], ["", real(340, 1927), 16, 16, 40, "low"], ["", real(405, 1972), 16, 16, 40, "low"],
   ["", real(459, 1999), 12, 20, 40, "low"], ["", real(528, 2011), 12, 24, 40, "low"], ["", real(586, 1995), 16, 24, 30, "low"],
-  ["Creek Harbour Sales Centre", real(389, 1786), 32, 24, 12, "mall"],
-  ["Flower Tree", real(318, 1378), 4, 4, 12, "flowerTree"],
-  ["Colourful Fountain", real(434, 1486), 12, 12, 2, "fountain"],
-  ["Creek Harbour Playground", real(317, 1789), 24, 16, 4, "play"],
+  ["Harbour Info Centre", real(389, 1786), 32, 24, 12, "mall"],
+  ["Blossom Tree", real(318, 1378), 4, 4, 12, "flowerTree"],
+  ["Rainbow Fountain", real(434, 1486), 12, 12, 2, "fountain"],
+  ["Shipwreck Playground", real(317, 1789), 24, 16, 4, "play"],
   // Al Jadaf. The library and car park move a little, as the game's shore is nearer to the station.
-  ["Mohammed Bin Rashid Library", [-225, -1650], 64, 48, 36, "library"],
+  ["Open Book Library", [-225, -1650], 64, 48, 36, "library"],
   ["Creek Metro Parking", real(130, -80), 48, 40, 24, "parking"],
-  ["Riah Towers", real(-40, -430), 28, 24, 70, "glass"],
-  ["Element", real(-630, -115), 40, 24, 67, "glass"], ["Rotana Suites", real(-985, -192), 36, 24, 49, "beige"],
-  ["Premier Inn", real(-702, -276), 40, 24, 32, "white"], ["DoubleTree", real(-718, -378), 40, 24, 46, "beige"],
-  ["FORM Hotel", real(-440, -421), 32, 24, 49, "glass"], ["S19 Hotel", real(-390, -356), 32, 24, 46, "white"],
-  ["Goldstate Hotel", real(-452, -225), 32, 24, 42, "beige"], ["Arabian Park Hotel", real(-1099, -166), 40, 24, 28, "beige"],
-  ["Ayedh Tower", real(-784, -361), 28, 24, 60, "white"], ["SHK", real(-778, -430), 28, 24, 52, "beige"],
-  ["Emerald Jadaf", real(-466, -480), 28, 24, 52, "white"], ["Al Jadaf Heights", real(-552, -449), 28, 24, 52, "beige"],
-  ["Injazzat", real(-836, -43), 28, 24, 45, "glass"], ["Bin Suloom", real(-895, -31), 28, 24, 52, "white"],
-  ["Al Khayal", real(-766, -66), 28, 24, 38, "beige"], ["Al Shirawi 2", real(-1025, -39), 28, 24, 49, "white"],
-  ["Devet 1", real(-1022, 285), 28, 24, 45, "white"], ["Devet 2", real(-888, 493), 28, 24, 45, "white"],
-  ["Dubai Government Workshop", real(-800, 310), 44, 28, 12, "shed"],
-  ["Swiss International School", real(-640, 1180), 60, 40, 16, "low"],
+  ["Breeze Towers", real(-40, -430), 28, 24, 70, "glass"],
+  ["Copper Kettle Hotel", real(-630, -115), 40, 24, 67, "glass"], ["Date Palm Suites", real(-985, -192), 36, 24, 49, "beige"],
+  ["Sleepy Camel Inn", real(-702, -276), 40, 24, 32, "white"], ["Two Gazelles Hotel", real(-718, -378), 40, 24, 46, "beige"],
+  ["Cube Hotel", real(-440, -421), 32, 24, 49, "glass"], ["Sandcastle Hotel", real(-390, -356), 32, 24, 46, "white"],
+  ["Amber Lamp Hotel", real(-452, -225), 32, 24, 42, "beige"], ["Quiet Oasis Hotel", real(-1099, -166), 40, 24, 28, "beige"],
+  ["Gazelle Tower", real(-784, -361), 28, 24, 60, "white"], ["Oryx House", real(-778, -430), 28, 24, 52, "beige"],
+  ["Green Bottle House", real(-466, -480), 28, 24, 52, "white"], ["Dockside Heights", real(-552, -449), 28, 24, 52, "beige"],
+  ["Paperclip Offices", real(-836, -43), 28, 24, 45, "glass"], ["Kite House", real(-895, -31), 28, 24, 52, "white"],
+  ["Mirage House", real(-766, -66), 28, 24, 38, "beige"], ["Dune House", real(-1025, -39), 28, 24, 49, "white"],
+  ["Cedar Block 1", real(-1022, 285), 28, 24, 45, "white"], ["Cedar Block 2", real(-888, 493), 28, 24, 45, "white"],
+  ["Harbour Workshop", real(-800, 310), 44, 28, 12, "shed"],
+  ["Pelican School", real(-640, 1180), 60, 40, 16, "low"],
   // These two stand about 160 m further west in reality, beyond the detailed ground.
-  ["Al Majeed Mosque", [-2480, -1290], 32, 32, 16, "mosque"], ["Barceló Al Jaddaf", [-2400, -1290], 40, 24, 49, "white"],
-  ["Al Jadaf Dry Docks", real(60, 440), 40, 12, 12, "ship"], ["", real(-90, 570), 40, 12, 12, "ship"], ["", real(-200, 690), 40, 12, 12, "ship"],
+  ["Creek Mosque", [-2480, -1290], 32, 32, 16, "mosque"], ["Rusty Anchor Hotel", [-2400, -1290], 40, 24, 49, "white"],
+  ["Old Dhow Docks", real(60, 440), 40, 12, 12, "ship"], ["", real(-90, 570), 40, 12, 12, "ship"], ["", real(-200, 690), 40, 12, 12, "ship"],
   ["", real(20, 470), 4, 4, 44, "crane"], ["", real(-130, 610), 4, 4, 44, "crane"],
-  // Festival City, pulled south so that it faces the metro station across the creek.
-  ["InterContinental", [580, -1700], 36, 36, 130, "glass"], ["Crowne Plaza", [660, -1790], 40, 24, 80, "white"], ["Festival Tower", [750, -1810], 36, 32, 115, "glass"],
-  ["Festival City Mall", [800, -1600], 140, 88, 16, "mall"], ["IKEA", [880, -1450], 60, 44, 12, "mall"],
-  // Dubai Creek Tower: foundations only.
-  ["Dubai Creek Tower Site", real(1644, 2366), 48, 48, 8, "towerBase"], ["", real(1600, 2320), 4, 4, 60, "crane"], ["", real(1700, 2400), 4, 4, 60, "crane"],
+  // Carnival City, pulled south so that it faces the metro station across the creek.
+  ["North Star Hotel", [580, -1700], 36, 36, 130, "glass"], ["Royal Dune Hotel", [660, -1790], 40, 24, 80, "white"], ["Carnival Tower", [750, -1810], 36, 32, 115, "glass"],
+  ["Carnival Mall", [800, -1600], 140, 88, 16, "mall"], ["Flatpack Barn", [880, -1450], 60, 44, 12, "mall"],
+  // An unfinished tower: foundations only.
+  ["Sky Needle Site", real(1644, 2366), 48, 48, 8, "towerBase"], ["", real(1600, 2320), 4, 4, 60, "crane"], ["", real(1700, 2400), 4, 4, 60, "crane"],
 ];
-/** Businesses on the ground floors, each hung on the tower nearest to its real position. */
+/** Businesses on the ground floors, each hung on the tower nearest to its position. */
 export const shopfronts = ([
-  ["KFC", 393, 1626], ["Pizza Hut", 404, 1615], ["Batoni", 338, 1255], ["Next Door Kitchen", 434, 1419], ["Le Flamant Rose", 449, 1430],
-  ["Mediclinic", 523, 1684], ["Black Mustache", 531, 1690], ["Spinneys", 636, 1443],
+  ["Creek Chicken", 393, 1626], ["Pizza Pier", 404, 1615], ["Bread and Olive", 338, 1255], ["Blue Door Kitchen", 434, 1419], ["The Pink Flamingo", 449, 1430],
+  ["Harbour Clinic", 523, 1684], ["Curly Moustache", 531, 1690], ["Green Basket", 636, 1443],
 ] as const).map(([name, x, y]) => ({ name, at: real(x, y) }));
-zones.push({ name: "The Viewing Point", at: [-460, -43] }, { name: "Dubai Christian Cemetery", at: [-2016, -1383] }, { name: "Al Badia Golf Club", at: [1620, -1040] }, { name: "Ras Al Khor Wildlife Sanctuary", at: [-900, 1150] }, { name: "Blue Line Station Site", at: [blueStation.x, blueStation.z] });
+zones.push({ name: "The Viewing Point", at: [-460, -43] }, { name: "Old Cemetery", at: [-2016, -1383] }, { name: "Green Dunes Golf Club", at: [1620, -1040] }, { name: "Flamingo Sanctuary", at: [-900, 1150] }, { name: "New Metro Station Site", at: [blueStation.x, blueStation.z] });
 
 export const buildings: Building[] = [];
 {
@@ -313,10 +313,10 @@ export const buildings: Building[] = [];
   };
 
   // Hotels at their pinned positions go in first, so the rest builds around them.
-  tryAdd({ x: m(481, 316)[0], z: m(481, 316)[1], w: 40, d: 24, h: 224, rot: -1.05, style: "white", name: "ADDRESS" }, 10, 14);
-  tryAdd({ x: m(470, 341)[0], z: m(470, 341)[1], w: 40, d: 24, h: 184, rot: -1.2, style: "white", name: "ADDRESS" }, 10, 14);
-  tryAdd({ x: m(499, 418)[0], z: m(499, 418)[1], w: 38, d: 24, h: 150, rot: 1.3, style: "beige", name: "VIDA" }, 10, 14);
-  tryAdd({ x: m(700, 480)[0], z: m(700, 480)[1], w: 44, d: 22, h: 40, rot: 0.37, style: "white", name: "VIDA" }, 10, 14);
+  tryAdd({ x: m(481, 316)[0], z: m(481, 316)[1], w: 40, d: 24, h: 224, rot: -1.05, style: "white", name: "PEARL DHOW" }, 10, 14);
+  tryAdd({ x: m(470, 341)[0], z: m(470, 341)[1], w: 40, d: 24, h: 184, rot: -1.2, style: "white", name: "PEARL DHOW" }, 10, 14);
+  tryAdd({ x: m(499, 418)[0], z: m(499, 418)[1], w: 38, d: 24, h: 150, rot: 1.3, style: "beige", name: "LANTERN FISH" }, 10, 14);
+  tryAdd({ x: m(700, 480)[0], z: m(700, 480)[1], w: 44, d: 22, h: 40, rot: 0.37, style: "white", name: "LANTERN FISH" }, 10, 14);
 
   // Real places come next. One that does not fit, as the game's shore and roads are approximate, moves to the nearest free spot.
   for (const [name, [x, z], w, d, h, style] of landmarks) {

@@ -2,11 +2,12 @@ import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import { cheat, type ItemId } from "./items";
 import { createJobs } from "./jobs";
-import { blueLine, buildings, corners, crossing, decks, groundAt, kfc, lands, metro, parks, places, ring, roads, shop, stalls, streets, zones, type P } from "./map";
+import { blueLine, buildings, corners, crossing, decks, groundAt, diner, lands, metro, parks, places, ring, roads, shop, stalls, streets, zones, type P } from "./map";
 import { createPlayer } from "./player";
 import { load, store } from "./save";
 import { createSound } from "./sound";
-import { course } from "./spots";
+import { missions } from "./missions";
+import { course, home } from "./spots";
 import { createPolice } from "./traffic";
 import { pictures } from "./vehicles";
 import { createWorld } from "./world";
@@ -42,7 +43,7 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
   const save = load();
   const player = createPlayer(world.scene, camera, keys, save), jobs = createJobs(world.scene, save, player), police = createPolice(save), { pos } = player, dir = new THREE.Vector3();
   const sound = createSound();
-  player.goTo(places[0]);
+  player.goTo(save.mission === missions.length ? { at: home, look: ring.pts[0] } : places[0]); // owners start at home
 
   addEventListener("keydown", e => {
     keys.add(e.code);
@@ -108,7 +109,7 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
     player.update(dt);
     jobs.update(dt);
     const { driving } = player, hit = driving && driving.speed > 3 ? world.hit(pos.x, pos.z, driving.heading) : null;
-    police.update(dt, [pos.x, pos.z], driving, hit);
+    police.update(dt, [pos.x, pos.z], driving, hit, jobs.racing);
     if (hit) player.crash(), sound.crash();
     sound.update(player.noise, [[25, 0], [-25, 0], [0, 25], [0, -25]].filter(([x, z]) => groundAt([pos.x + x, pos.z + z]) === null).length / 4);
     adapt(now);
@@ -200,7 +201,7 @@ function createMinimap(el: HTMLCanvasElement) {
   c.strokeStyle = "#e8f4ff";
   c.lineWidth = 3;
   c.stroke();
-  for (const [[x, z], color] of [...places.map(p => [p.at, "#ff3ea5"] as const), [[shop.x, shop.z], "#ffd24a"] as const, ...stalls.map(s => [[s.x, s.z], "#ff8a2e"] as const), [[kfc.counter.x, kfc.counter.z], "#ff3b3b"] as const, [course[0], "#4fd0ff"] as const]) {
+  for (const [[x, z], color] of [...places.map(p => [p.at, "#ff3ea5"] as const), [[shop.x, shop.z], "#ffd24a"] as const, ...stalls.map(s => [[s.x, s.z], "#ff8a2e"] as const), [[diner.counter.x, diner.counter.z], "#ff3b3b"] as const, [course[0], "#4fd0ff"] as const]) {
     c.fillStyle = color;
     c.beginPath();
     c.arc(x * K + W / 2, z * K + H / 2, 7, 0, 7);

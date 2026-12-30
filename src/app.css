@@ -130,6 +130,7 @@ body {
   border: 2px solid #ffd24a;
   font-size: 18px;
   white-space: pre-line;
+  max-width: calc(100vw - 420px); /* clear of the wallet */
 }
 .job:empty,
 .prompt:empty {

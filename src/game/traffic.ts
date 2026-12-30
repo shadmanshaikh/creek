@@ -73,15 +73,15 @@ export function createPolice(save: Save) {
   return {
     get message() { return showing > 0 ? message : ""; },
     get status() { return status; },
-    /** `driving` is null on foot, afloat or in the air; its speed is in m/s. */
-    update(dt: number, at: P, driving: { heading: number; speed: number } | null, hit: Hit) {
+    /** `driving` is null on foot, afloat or in the air; its speed is in m/s. In a race only hitting people is fined. */
+    update(dt: number, at: P, driving: { heading: number; speed: number } | null, hit: Hit, racing = false) {
       showing -= dt;
-      const { limit, wrong } = driving ? rules(at, driving.heading) : { limit: null, wrong: false };
+      const { limit, wrong } = driving && !racing ? rules(at, driving.heading) : { limit: null, wrong: false };
       const speed = driving ? Math.round(Math.abs(driving.speed) * 3.6) : 0;
       status = driving ? `${speed} km/h${limit ? `, limit ${limit}` : ""}${wrong && driving.speed > 1 ? ". Keep right!" : ""}` : "";
       const now = {
         speed: limit !== null && speed > limit + TOLERANCE, side: wrong && !!driving && driving.speed > 3,
-        car: !!driving && hit === "car", person: !!driving && hit === "person",
+        car: !!driving && !racing && hit === "car", person: !!driving && hit === "person",
       };
       const why = { speed: `${speed} km/h, limit ${limit}`, side: "driving on the wrong side", car: "hitting a car", person: "not giving way to a pedestrian" };
       for (const k of ["person", "car", "side", "speed"] as const) {

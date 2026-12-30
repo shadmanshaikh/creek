@@ -27,7 +27,7 @@ const TALKS = [
   ["Did you see the sunset?", "Every day. Never gets old.", "Best view in Dubai."],
   ["The abra is still 4 dirhams.", "Cheapest boat ride in town!", "And no traffic."],
   ["I want a jet booster.", "2500 dirhams, habibi!", "Then I need a second job."],
-  ["KFC is looking for waiters.", "20 dirhams a shift, I heard.", "Only if you are fast!"],
+  ["Creek Chicken is looking for waiters.", "20 dirhams a shift, I heard.", "Only if you are fast!"],
   ["Who left litter on the beach?", "Pick it up, they pay 2 dirhams.", "Yalla, let's go!"],
   ["I ran the promenade today.", "Did you beat the clock?", "Almost..."],
   ["Which karak is the best?", "Sunset Karak, of course.", "No way, Karak Garden!"],

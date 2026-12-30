@@ -189,7 +189,7 @@ export default function Home() {
               </Show>
               Earn money: coins, litter on Creek Beach, tourist cameras,
               <br />
-              promenade run (<b style={{ color: "#4fd0ff" }}>blue dot</b>), karak delivery (<b style={{ color: "#ff8a2e" }}>orange dots</b>), KFC waiter (<b style={{ color: "#ff3b3b" }}>red dot</b>)
+              promenade run (<b style={{ color: "#4fd0ff" }}>blue dot</b>), karak delivery (<b style={{ color: "#ff8a2e" }}>orange dots</b>), Creek Chicken waiter (<b style={{ color: "#ff3b3b" }}>red dot</b>)
               <br />
               Drive on the right, keep to the limit and hit nobody, or pay a fine
             </p>

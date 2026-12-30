@@ -262,6 +262,8 @@ export function createPlayer(scene: THREE.Scene, camera: THREE.PerspectiveCamera
     get driving() { return mode === "ride" && craft !== "boat" ? { heading: facing, speed: throttle } : null; },
     /** Stops the vehicle dead, after a collision. */
     crash() { throttle = 0; },
+    /** True at the wheel of the car. */
+    get inCar() { return mode === "ride" && craft === "car"; },
     get riding() { return mode === "ride"; },
     get noise(): Noise {
       return {

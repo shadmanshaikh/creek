@@ -1,5 +1,5 @@
 // Where money can be earned. Pure data, so tests can check that every spot can be reached.
-import { along, beach, blocked, buildings, corners, decks, groundAt, inPoly, island, kfc, lineDist, m, piers, places, ring, rng, roads, stalls, streets, tower, walks, type P } from "./map.ts";
+import { along, beach, blocked, buildings, corners, decks, groundAt, inPoly, island, diner, lineDist, m, piers, places, ring, rng, roads, stalls, streets, tower, walks, type P } from "./map.ts";
 
 const RUN = 14; // the player's running speed, m/s
 const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -29,6 +29,14 @@ export const photos: { id: string; at: P }[] = [
 export const course: P[] = Array.from({ length: 8 }, (_, i) => promenade[Math.round((i / 7) * (promenade.length - 1))]);
 export const courseTime = Math.ceil((course.slice(1).reduce((s, p, i) => s + dist(p, course[i]), 0) / RUN) * 1.25 + 3);
 
+/** Ring road race: start by the marina, then gates all the way round, back to the start. */
+const START = 92, lap = ring.pts.slice(0, -1); // a closed line repeats its first point
+export const circuit: P[] = Array.from({ length: 13 }, (_, i) => lap[(START + Math.round((i / 12) * lap.length)) % lap.length]);
+export const circuitTime = 110; // seconds; flat out, with a few crashes, a lap takes about 85
+/** Roof to land on in the jet booster mission, and the door of the apartment tower. */
+export const roof = buildings.find(b => b.name === "PALM GARDEN I")!;
+export const home: P = [1, 26];
+
 const entrances = buildings.filter(b => tower(b) && inPoly([b.x, b.z], island))
   .map(b => corners(b, 7).filter((p, i) => i % 2 && open(p) && roads.every(q => lineDist(p, q.pts, q === ring) > q.width / 2)));
 /** Karak stalls: where to pick up, and where customers stand, on the street side nearest to the stall. */
@@ -39,12 +47,12 @@ export const karak = stalls.map(({ name, x, z }) => {
 /** Seconds in which a delivery still earns the tip; allows for the way round buildings. */
 export const tipTime = (from: P, door: P) => Math.ceil(dist(door, from) * 0.13 + 6);
 
-/** KFC shift: every table is visited to take the order, then again with the food from the counter. */
-export const counter: P = [kfc.counter.x - 2.4, kfc.counter.z];
-export const tables: P[] = kfc.tables.map(t => [t.x, t.z]);
+/** Creek Chicken shift: every table is visited to take the order, then again with the food from the counter. */
+export const counter: P = [diner.counter.x - 2.4, diner.counter.z];
+export const tables: P[] = diner.tables.map(t => [t.x, t.z]);
 /** Where groups of people stand and talk: near stalls, tables and walks, clear of the spots where E does something. */
 export const chats: P[] = [
-  [places[0].at[0] + 4, places[0].at[1] - 8] as P, ...stalls.map(({ x, z }): P => [x - 8, z + 4]), [kfc.counter.x - 6, kfc.counter.z + 14] as P,
+  [places[0].at[0] + 4, places[0].at[1] - 8] as P, ...stalls.map(({ x, z }): P => [x - 8, z + 4]), [diner.counter.x - 6, diner.counter.z + 14] as P,
   ...along([[-176, 6], [-176, 100]], 40, 5), ...along(promenade, 80, -12), ...along(walks[2].route.pts, 70, 4), ...along(beach, 70, -14),
 ].map(q => ("p" in q ? q.p : q)).filter(p => [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => open([p[0] + a, p[1] + b]))
   && [...roads, ...streets].every(q => lineDist(p, q.pts, q === ring) > q.width / 2 + 2)

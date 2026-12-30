@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groundAt, kfc, places, piers, stalls, walks, type P } from "./map.ts";
+import { groundAt, diner, places, piers, stalls, walks, type P } from "./map.ts";
 import { parse } from "./save.ts";
-import { chats, coins, counter, course, karak, litter, open, photos, tables, tipTime } from "./spots.ts";
+import { chats, circuit, coins, counter, course, home, karak, litter, open, photos, tables, tipTime } from "./spots.ts";
 
 const G = 4; // walking grid, metres
 const heights = new Map<string, number | null>(); // null where nobody can stand; shared because looking it up is slow
@@ -34,7 +34,7 @@ function walk(from: P, reach: number) {
 
 test("everything that pays can be walked to, and tips can be earned at running speed", () => {
   const island = walk(karak[0].at, 1100), jadaf = walk(places[0].at, 260);
-  for (const p of [...coins, ...litter, ...course, ...photos.map(q => q.at), ...karak.map(k => k.at), counter, ...tables]) assert.ok(Math.min(island(p), jadaf(p)) < Infinity, `unreachable: ${p}`);
+  for (const p of [...coins, ...litter, ...course, ...photos.map(q => q.at), ...karak.map(k => k.at), counter, ...tables, ...circuit, home]) assert.ok(Math.min(island(p), jadaf(p)) < Infinity, `unreachable: ${p}`);
   assert.ok(coins.filter(p => jadaf(p) < Infinity).length >= 4, "a broke player at Al Jadaf can earn the fare");
   assert.ok(litter.length >= 8);
   for (const { name, at, doors } of karak) {
@@ -42,7 +42,7 @@ test("everything that pays can be walked to, and tips can be earned at running s
     assert.ok(open(at) && doors.length >= 5, `${name}: ${doors.length} customers`);
     for (const d of doors) assert.ok(way(d) / 14 < tipTime(at, d), `${name} tip impossible: ${d}, ${way(d)} m in ${tipTime(at, d)} s`);
   }
-  for (const s of [...stalls, kfc.counter, ...kfc.tables]) assert.equal(groundAt([s.x, s.z]), 2);
+  for (const s of [...stalls, diner.counter, ...diner.tables]) assert.equal(groundAt([s.x, s.z]), 2);
   for (const { at } of photos) for (const q of piers) assert.ok(Math.hypot(at[0] - q.b[0], at[1] - q.b[1]) > 12, "E would also board the abra");
 });
 
@@ -52,6 +52,9 @@ test("people talk all over the island, and beach walkers stay on dry open ground
 });
 
 test("saved progress loads, and damaged or forged data starts fresh", () => {
-  assert.deepEqual(parse('{"wallet":42,"owned":["car","tank"],"photos":["park"]}'), { wallet: 42, owned: ["car"], photos: ["park"] });
+  assert.deepEqual(parse('{"wallet":42,"owned":["car","tank"],"photos":["park"]}'), { wallet: 42, owned: ["car"], photos: ["park"], mission: 0, tour: [] });
+  const s = (extra: string) => parse(`{"wallet":1,"owned":[],"photos":[],${extra}}`);
+  assert.deepEqual(s('"mission":2,"tour":["CREEK KARAK"]'), { wallet: 1, owned: [], photos: [], mission: 2, tour: ["CREEK KARAK"] });
+  for (const bad of ["-1", "99", "1.5", '"2"', "null"]) assert.equal(s(`"mission":${bad}`).mission, 0);
   for (const bad of [null, "", "null", "{", '{"wallet":-5,"owned":[],"photos":[]}', '{"wallet":"9","owned":[],"photos":[]}', '{"wallet":5}']) assert.equal(parse(bad).wallet, 10);
 });

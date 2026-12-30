@@ -6,7 +6,7 @@
     "build": "vite build",
     "start": "node .output/server/index.mjs",
     "preview": "vite preview",
-    "test": "node --test src/game/map.test.ts src/game/items.test.ts src/game/spots.test.ts src/game/traffic.test.ts src/game/touch.test.ts src/game/daylight.test.ts"
+    "test": "node --test src/game/map.test.ts src/game/items.test.ts src/game/spots.test.ts src/game/traffic.test.ts src/game/touch.test.ts src/game/daylight.test.ts src/game/missions.test.ts"
   },
   "dependencies": {
     "@solidjs/meta": "^0.29.8",

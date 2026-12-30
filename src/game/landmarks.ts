@@ -29,7 +29,7 @@ export function drawLandmark(v: Blocks, scene: THREE.Scene, b: Building) {
       v.box("concrete", x, top - 0.5, z, w, 0.5, d);
       return label(scene, b, LAND + 6.6);
     case "mall": {
-      const wall: Block = b.name === "IKEA" ? "blue" : "cream";
+      const wall: Block = b.name === "FLATPACK BARN" ? "blue" : "cream";
       if (wall === "cream" && w > 100) mallSigns(scene, b);
       v.box("shop", x, LAND, z, w - 1, 4, d - 1);
       v.box(wall, x, LAND + 4, z, w, h - 5, d);
@@ -89,13 +89,12 @@ export function drawLandmark(v: Blocks, scene: THREE.Scene, b: Building) {
   }
 }
 
-/** Shops and restaurants of Festival City Mall, from OpenStreetMap. */
-const mallShops = ("Carrefour,VOX Cinemas,Centrepoint,Max,Lulu Hypermarket,Under Armour,New Yorker,Sun & Sand Sports,Giordano,GANT,Aldo Accessories,Call It Spring,Mumuso,Daiso Japan,Pan Home,"
-  + "Fabyland,BounceX,Stay & Play,Emirates NBD,Etisalat,Al Ansari Exchange,Docib Pharmacy,Primo Emporio,Atlas,Flat Moda,Cuple,GO Skate,Sockscollection,Classy Eva,FYOR,ACO.,Duo zou lu,Monte Blaze,"
-  + "Florança,Feet Aid,Providence,Bloomr,Fashion Factory,Modesh,The Sewing Corner,Al Romaizan,Best Mix for Sweets,Museum Linens,Moon Iqama,"
-  + "Hard Rock Cafe,Fratelli la Bufala,Eataly,Al Fanar,Belgian Beer Café,McDonald's,Booba,Bubee Drinks,Tortilla,House of Pops,Kashkan,The Cheesecake Factory,ELAN,Nando's,Texas Roadhouse,Five Guys,"
-  + "Shvili,Chili's,Art of Living,Turkish Village,Origami,Semsom,Haidilao,Applebee's,Baskin-Robbins,Subway,Hardee's,Wendy's,NYF,JJ Chicken,Umami,Chinese Palace,Papa John's,Noon & Kabab,Wok N Fire,"
-  + "Burger King,Doner & Gyros,Famous Dave's,IHOP,Tim Hortons,Maras Turka,Yummy Belgian Cafe,Desert Cafe,Dimash,Al Beiruti").split(",");
+/** Invented shops and restaurants of the mall. */
+const mallShops = ("Camel Mart,Moonbeam Cinema,Corner Wardrobe,Big Basket Hypermarket,Swift Gazelle Sports,Sun Hat Company,Paper Crane Gifts,Left Shoe Right Shoe,Button and Thread,Tiny Teapot,Cloud Nine Pillows,Lamp Alley,Bubble Bath Shop,Sandal Street,"
+  + "Good Morning Pyjamas,Bounce Barn,Puzzle Palace,Red Kite Toys,Pearl Bank,Dhow Mobile,Quick Coin Exchange,Seven Herbs Pharmacy,Velvet Coat,Old Atlas Maps,Denim Dune,Wheels and Laces,Sock Drawer,Silk Road Scarves,"
+  + "Oud and Amber,Happy Feet Insoles,Rose Water Perfumes,Petal Post,Needle Nook,Gold Thread Jewellers,Sugar Dune Sweets,Linen Loft,Falcon Optics,Desert Drums,Book Nomad,Kite and Kettle,Guitar Pick Diner,Noodle Harbour,"
+  + "Mama Basil,Lentil and Lime,Waffle Wagon,Burger Bay,Taco Tide,Pancake Pirates,Smoky Camel Grill,Peri Peri Parrot,Cheesecake Cove,Steak Saddle,Five Olives,Paper Lantern,Saffron Spoon,Sushi Dhow,"
+  + "Hot Pot Island,Snowy Dune Gelato,Foot Long Sandwiches,Golden Drumstick,Curry Compass,Dumpling Dock,Tomato Pier,Kebab Corner,Wok This Way,Gyro Hero,Rib Tickler,Maple Mug Coffee,Donut Dunes,Hummus House").split(",");
 /** Hangs the shop names round the mall in bands; one sign per band keeps this to eight draws. */
 function mallSigns(scene: THREE.Scene, b: Building) {
   const left = [...mallShops], H = 1.65;
@@ -109,7 +108,7 @@ function mallSigns(scene: THREE.Scene, b: Building) {
 }
 
 export function drawScenery(v: Blocks, scene: THREE.Scene) {
-  // Blue Line viaduct, with a gap in the middle where the two sides have yet to meet.
+  // New metro line viaduct, with a gap in the middle where the two sides have yet to meet.
   const H = LAND + 9, cells = new Grid(CELL, -2600, -1920, 2600, 1920), gap = (x: number) => x > blueGap[0] && x < blueGap[1];
   cells.stroke(blueLine.pts, blueLine.width, (x, z) => { if (!gap(x)) v.box("concrete", x, H - 1, z, CELL, 1, CELL); });
   for (const { at: [x, z], w } of bluePiers) {
@@ -124,9 +123,9 @@ export function drawScenery(v: Blocks, scene: THREE.Scene) {
     v.box("concrete", x + u, LAND, z + s * 14, 2, H - LAND - 1, 2);
     if (s > 0) v.box("metal", x + u, H + 12, z, 1, 1, 29);
   }
-  for (const s of [-1, 1]) sign(scene, "Blue Line - opening 2029", 2.4, x, H + 2, z + s * 16.2, s > 0 ? 0 : Math.PI);
+  for (const s of [-1, 1]) sign(scene, "New metro line - opening soon", 2.4, x, H + 2, z + s * 16.2, s > 0 ? 0 : Math.PI);
 
-  // Christian cemetery: rows of headstones inside a low wall.
+  // Cemetery: rows of headstones inside a low wall.
   cells.stroke([...cemetery, cemetery[0]], 2, (a, c) => { if (Math.hypot(a - cemeteryGate[0], c - cemeteryGate[1]) > 5) v.box("cream", a, LAND, c, CELL, 1.4, CELL, "mid"); });
   const xs = cemetery.map(p => p[0]), zs = cemetery.map(p => p[1]);
   for (let a = Math.min(...xs); a < Math.max(...xs); a += 5)

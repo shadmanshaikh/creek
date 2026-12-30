@@ -92,6 +92,6 @@ test("buildings stand on land and clear of roads, and the hotels are placed", ()
       assert.ok(onLand(p));
       for (const r of roads) assert.ok(lineDist(p, r.pts, r === ring) > r.width / 2);
     }
-  for (const name of ["ADDRESS", "VIDA", "MOHAMMED BIN RASHID LIBRARY", "THE GRAND", "HARBOUR VIEWS", "FESTIVAL CITY MALL", "AL MAJEED MOSQUE", "BARCELÓ AL JADDAF"]) assert.ok(buildings.some(b => b.name === name), name);
+  for (const name of ["PEARL DHOW", "LANTERN FISH", "OPEN BOOK LIBRARY", "GOLDEN FALCON", "SEAGULL TOWERS", "CARNIVAL MALL", "CREEK MOSQUE", "RUSTY ANCHOR HOTEL"]) assert.ok(buildings.some(b => b.name === name), name);
   assert.ok(buildings.length > 200, `only ${buildings.length}`);
 });
