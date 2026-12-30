@@ -140,9 +140,10 @@ export function drawScenery(v: Blocks, scene: THREE.Scene) {
   // Ras Al Khor: mangroves with flamingos wading between them.
   const r = rng(62);
   mangroves.forEach(({ at: [a, c] }, i) => {
+    const s = 3.6 + r() * 2, h = 1.4 + r() * 1.2;
     v.box("log", a, -1, c, 0.8, 3, 0.8, "mid");
-    v.box("leaves", a, 1.6, c, 5, 2, 5, "mid");
-    v.box("leaves", a, 3.6, c, 3, 1, 3, "mid");
+    v.box("leaves", a, 1.6, c, s, h, 3.6 + r() * 2, "mid");
+    v.box("leaves", a + (r() - 0.5) * 2, 1.6 + h, c + (r() - 0.5) * 2, s * 0.6, 0.6 + r(), s * 0.6, "mid");
     if (i % 2) return;
     for (let k = 0; k < 4; k++) {
       const p = a + 3.5 + r() * 2, q = c - 4 + k * 2.4;

@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { items, type ItemId } from "./items";
-import { carGeometry } from "./life";
+import { CABIN, carGeometry } from "./life";
 import { box, flatColors } from "./person";
 
 const dark = 0x1c1d21, metal = 0xa5abb0, white = 0xf2f2ee;
@@ -18,8 +18,8 @@ export const models: Record<ItemId, () => THREE.BufferGeometry> = {
     ...[-0.32, 0.32].flatMap(z => [box(0, 0.95, z, 0.32, 0.9, 0.3, 0xd8482f), box(0, 1.46, z, 0.2, 0.14, 0.2, metal), box(0, 0.42, z, 0.24, 0.18, 0.22, metal), box(0, 0.17, z, 0.16, 0.34, 0.16, 0xffb347)]),
   ]),
   car: () => {
-    const { body, lights } = carGeometry(0xb5281f);
-    return mergeGeometries([body, lights]);
+    const { body, cabin, lights } = carGeometry(0xb5281f);
+    return mergeGeometries([body, cabin.translate(CABIN.x, CABIN.y, 0), lights]);
   },
   boat: () => mergeGeometries([
     box(-0.5, 0.45, 0, 3.4, 0.9, 1.9, white), box(1.6, 0.5, 0, 0.9, 0.8, 1.4, white), box(2.25, 0.58, 0, 0.5, 0.64, 0.7, white),

@@ -1,5 +1,5 @@
 // Where money can be earned. Pure data, so tests can check that every spot can be reached.
-import { along, beach, blocked, buildings, corners, decks, groundAt, inPoly, island, lineDist, m, piers, places, ring, rng, roads, stall, tower, walks, type P } from "./map.ts";
+import { along, beach, blocked, buildings, corners, decks, groundAt, inPoly, island, kfc, lineDist, m, piers, places, ring, rng, roads, stalls, streets, tower, walks, type P } from "./map.ts";
 
 const RUN = 14; // the player's running speed, m/s
 const dist = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -29,11 +29,24 @@ export const photos: { id: string; at: P }[] = [
 export const course: P[] = Array.from({ length: 8 }, (_, i) => promenade[Math.round((i / 7) * (promenade.length - 1))]);
 export const courseTime = Math.ceil((course.slice(1).reduce((s, p, i) => s + dist(p, course[i]), 0) / RUN) * 1.25 + 3);
 
-/** Where the karak customer stands, on the street side nearest to the stall. */
-export const kitchen: P = [stall.x - 4, stall.z];
-export const doors: P[] = buildings.filter(b => tower(b) && inPoly([b.x, b.z], island)).flatMap(b => {
-  const free = corners(b, 7).filter((p, i) => i % 2 && open(p) && roads.every(q => lineDist(p, q.pts, q === ring) > q.width / 2));
-  return free.sort((a, c) => dist(a, kitchen) - dist(c, kitchen)).slice(0, 1);
-}).filter(p => dist(p, kitchen) > 120 && dist(p, kitchen) < 450);
+const entrances = buildings.filter(b => tower(b) && inPoly([b.x, b.z], island))
+  .map(b => corners(b, 7).filter((p, i) => i % 2 && open(p) && roads.every(q => lineDist(p, q.pts, q === ring) > q.width / 2)));
+/** Karak stalls: where to pick up, and where customers stand, on the street side nearest to the stall. */
+export const karak = stalls.map(({ name, x, z }) => {
+  const at: P = [x - 4, z];
+  return { name, at, doors: entrances.flatMap(e => [...e].sort((a, c) => dist(a, at) - dist(c, at)).slice(0, 1)).filter(p => dist(p, at) > 120 && dist(p, at) < 450) };
+});
 /** Seconds in which a delivery still earns the tip; allows for the way round buildings. */
-export const tipTime = (door: P) => Math.ceil(dist(door, kitchen) * 0.13 + 6);
+export const tipTime = (from: P, door: P) => Math.ceil(dist(door, from) * 0.13 + 6);
+
+/** KFC shift: every table is visited to take the order, then again with the food from the counter. */
+export const counter: P = [kfc.counter.x - 2.4, kfc.counter.z];
+export const tables: P[] = kfc.tables.map(t => [t.x, t.z]);
+/** Where groups of people stand and talk: near stalls, tables and walks, clear of the spots where E does something. */
+export const chats: P[] = [
+  [places[0].at[0] + 4, places[0].at[1] - 8] as P, ...stalls.map(({ x, z }): P => [x - 8, z + 4]), [kfc.counter.x - 6, kfc.counter.z + 14] as P,
+  ...along([[-176, 6], [-176, 100]], 40, 5), ...along(promenade, 80, -12), ...along(walks[2].route.pts, 70, 4), ...along(beach, 70, -14),
+].map(q => ("p" in q ? q.p : q)).filter(p => [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]].every(([a, b]) => open([p[0] + a, p[1] + b]))
+  && [...roads, ...streets].every(q => lineDist(p, q.pts, q === ring) > q.width / 2 + 2)
+  && [...karak.map(k => k.at), ...photos.map(q => q.at), ...tables, counter, course[0]].every(q => dist(p, q) > 4.5));
+export const shiftTime = Math.ceil((tables.reduce((s, t) => s + dist(t, counter) * 3, 0) / RUN) * 1.4 + 8);

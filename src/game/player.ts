@@ -250,6 +250,7 @@ export function createPlayer(scene: THREE.Scene, camera: THREE.PerspectiveCamera
 
   return {
     pos,
+    body: body.group,
     goTo,
     /** True while the jet booster holds the player up, or during a fall. */
     get airborne() { return air && mode === "walk"; },

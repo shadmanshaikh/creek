@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
 import type { ItemId } from "./items";
 import { createJobs } from "./jobs";
-import { blueLine, buildings, corners, crossing, decks, groundAt, lands, metro, parks, places, ring, roads, shop, stall, streets, zones, type P } from "./map";
+import { blueLine, buildings, corners, crossing, decks, groundAt, kfc, lands, metro, parks, places, ring, roads, shop, stalls, streets, zones, type P } from "./map";
 import { createPlayer } from "./player";
 import { load, store } from "./save";
 import { createSound } from "./sound";
@@ -188,7 +188,7 @@ function createMinimap(el: HTMLCanvasElement) {
   c.strokeStyle = "#e8f4ff";
   c.lineWidth = 3;
   c.stroke();
-  for (const [[x, z], color] of [...places.map(p => [p.at, "#ff3ea5"] as const), [[shop.x, shop.z], "#ffd24a"] as const, [[stall.x, stall.z], "#ff8a2e"] as const, [course[0], "#4fd0ff"] as const]) {
+  for (const [[x, z], color] of [...places.map(p => [p.at, "#ff3ea5"] as const), [[shop.x, shop.z], "#ffd24a"] as const, ...stalls.map(s => [[s.x, s.z], "#ff8a2e"] as const), [[kfc.counter.x, kfc.counter.z], "#ff3b3b"] as const, [course[0], "#4fd0ff"] as const]) {
     c.fillStyle = color;
     c.beginPath();
     c.arc(x * K + W / 2, z * K + H / 2, 7, 0, 7);

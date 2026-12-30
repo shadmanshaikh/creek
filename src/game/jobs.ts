@@ -1,18 +1,18 @@
-// Ways to earn: coins, beach litter, tourist photos, the promenade run and karak delivery.
+// Ways to earn: coins, beach litter, tourist photos, the promenade run, karak delivery and KFC shifts.
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { groundAt, LAND, stall, type P } from "./map";
+import { groundAt, kfc, LAND, stalls, type P } from "./map";
 import { box, createPerson, flatColors } from "./person";
 import type { Save } from "./save";
-import { coins, course, courseTime, doors, kitchen, litter, photos, tipTime } from "./spots";
+import { coins, counter, course, courseTime, karak, litter, photos, shiftTime, tables, tipTime } from "./spots";
 import { sign } from "./world";
 
-const PAY = { coin: 1, litter: 2, photo: 5, run: 10, karak: 10, tip: 5 }; // dirhams
+const PAY = { coin: 1, litter: 2, photo: 5, run: 10, karak: 10, table: 3, tip: 5 }; // dirhams
 const RESPAWN = 300; // seconds until coins and litter come back
 
-type Job = { kind: "run" | "karak"; stops: P[]; next: number; left: number };
+type Job = { kind: "run" | "karak" | "waiter"; stops: P[]; next: number; left: number };
 
-export function createJobs(scene: THREE.Scene, save: Save, player: { pos: THREE.Vector3; onFoot: boolean; riding: boolean; airborne: boolean }) {
+export function createJobs(scene: THREE.Scene, save: Save, player: { pos: THREE.Vector3; onFoot: boolean; riding: boolean; airborne: boolean; body: THREE.Group }) {
   const { pos } = player, M = new THREE.Matrix4(), hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   const far = (p: P) => Math.hypot(p[0] - pos.x, p[1] - pos.z);
   const mesh = (g: THREE.BufferGeometry, [x, z]: P, mat: THREE.Material = flatColors) => {
@@ -26,7 +26,7 @@ export function createJobs(scene: THREE.Scene, save: Save, player: { pos: THREE.
     const o = new THREE.InstancedMesh(g, mat, at.length);
     o.frustumCulled = false; // spread over the whole map
     scene.add(o);
-    return { o, at, wait: at.map(() => 0) };
+    return { o, at, wait: at.map(() => 0), y: at.map(p => groundAt(p)!) };
   };
   const glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   const gold = pickups(mergeGeometries([box(0, 1, 0, 0.7, 0.5, 0.14, 0xffc62e), box(0, 1, 0, 0.5, 0.7, 0.14, 0xffc62e), box(0, 1, 0, 0.3, 0.3, 0.18, 0xfff0a8)]), glow, coins);
@@ -48,17 +48,46 @@ export function createJobs(scene: THREE.Scene, save: Save, player: { pos: THREE.
     sign(scene, "RUN", 0.8, s0[0] + ux * s * 0.32, LAND + 4.4, s0[1] + uz * s * 0.32, arch.rotation.y + (s * Math.PI) / 2);
   }
 
-  // Karak stall, open to the west.
-  mesh(mergeGeometries([
+  // Karak stalls, open to the west.
+  const kiosk = mergeGeometries([
     box(-1.6, 0.55, 0, 0.6, 1.1, 3.6, 0xa87c4f), box(1.7, 1.5, 0, 0.3, 3, 3.6, 0x8a5a34), box(0, 3.1, 0, 4.4, 0.25, 4.2, 0xe08a2e),
     ...[-1.7, 1.7].map(z => box(-1.7, 1.5, z, 0.2, 3, 0.2, 0x8a5a34)), box(-1.6, 1.35, -0.9, 0.4, 0.5, 0.4, 0xa5abb0),
     ...[0.4, 0.8, 1.2].map(z => box(-1.6, 1.2, z, 0.18, 0.2, 0.18, 0xf4f1ea)),
-  ]), [stall.x, stall.z]);
-  sign(scene, "KARAK", 0.9, stall.x - 2.22, LAND + 3.6, stall.z, -Math.PI / 2);
-  const cook = createPerson(0xf4f1ea, 0x3c3a38, 0x9a6544);
-  cook.group.position.set(stall.x - 0.4, LAND, stall.z);
-  cook.group.rotation.y = Math.PI;
-  scene.add(cook.group);
+  ]);
+  const person = (x: number, y: number, z: number, turn: number, ...look: Parameters<typeof createPerson>) => {
+    const p = createPerson(...look);
+    p.group.position.set(x, LAND + y, z);
+    p.group.rotation.y = turn;
+    scene.add(p.group);
+    return p;
+  };
+  for (const { name, x, z } of stalls) {
+    mesh(kiosk, [x, z]);
+    sign(scene, name, 0.9, x - 2.22, LAND + 3.6, z, -Math.PI / 2, 4.2);
+    person(x - 0.4, 0, z, Math.PI, 0xf4f1ea, 0x3c3a38, 0x9a6544);
+  }
+
+  // KFC terrace: counter with an awning against the tower's shop front, then tables with a guest each.
+  const RED = 0xc8202c, WHITE = 0xf4f1ea, bucket = (x: number, y: number, z: number) => [box(x, y + 0.2, z, 0.34, 0.4, 0.34, WHITE), box(x, y + 0.2, z, 0.36, 0.16, 0.36, RED), box(x, y + 0.44, z, 0.28, 0.12, 0.28, 0xc98a3c)];
+  const { x: cx, z: cz } = kfc.counter;
+  mesh(mergeGeometries([
+    box(0, 0.5, 0, 1.2, 1, 8, RED), box(0, 1.05, 0, 1.3, 0.1, 8.2, WHITE), ...[-3, -1.8, 3].flatMap(z => bucket(0, 1.1, z)),
+    ...[-3, -2, -1, 0, 1, 2, 3].map(i => box(0.6, 3.3, i * 1.3, 3.4, 0.2, 1.3, i % 2 ? WHITE : RED)), ...[-4.3, 4.3].map(z => box(-0.9, 1.65, z, 0.16, 3.3, 0.16, WHITE)),
+  ]), [cx, cz]);
+  sign(scene, "KFC", 1.6, cx - 1.15, LAND + 4.2, cz, -Math.PI / 2);
+  person(cx + 1.4, 0, cz, Math.PI, RED, 0x22252c, 0xc58c66, 0x1c1d21);
+  const table = mergeGeometries([
+    box(0, 0.4, 0, 0.16, 0.8, 0.16, 0x34363c), box(0, 0.85, 0, 1.4, 0.1, 1.4, WHITE), box(-1.15, 0.25, 0, 0.55, 0.5, 0.6, RED),
+    box(0, 1.7, 0, 0.1, 1.8, 0.1, 0x34363c), box(0, 2.7, 0, 2.6, 0.2, 2.6, RED), box(0, 2.85, 0, 1.3, 0.2, 1.3, WHITE),
+  ]);
+  tables.forEach((t, i) => {
+    mesh(table, t);
+    person(t[0] - 1.15, -0.22, t[1], 0, [0x2f4a6d, 0x6d7f5b, 0xc9b28a, 0x8c3b2e, 0x1b1b1f][i], 0x31415e, [0xc58c66, 0x9a6544, 0xe0b08c, 0x6e4630, 0xc58c66][i]).pose(0, 1);
+  });
+  const tray = new THREE.Mesh(mergeGeometries([box(0, 0, 0, 0.5, 0.06, 0.8, 0x34363c), ...bucket(0, 0.03, -0.12), box(0, 0.15, 0.24, 0.16, 0.26, 0.16, RED)]), flatColors);
+  tray.position.set(0.55, 1.05, 0);
+  tray.visible = false;
+  player.body.add(tray);
 
   // Column of light over the place to go next.
   const beacon = mesh(new THREE.BoxGeometry(2.4, 60, 2.4).translate(0, 30, 0), s0, new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.4, depthWrite: false, fog: false }));
@@ -80,9 +109,13 @@ export function createJobs(scene: THREE.Scene, save: Save, player: { pos: THREE.
     const k = photos.findIndex(q => !save.photos.includes(q.id) && far(q.at) < 3);
     if (k >= 0) return { text: `Press E to take a tourist photo (${PAY.photo} Dhs)`, run() { save.photos.push(photos[k].id); tripods[k].visible = false; earn(PAY.photo, "for the photo"); } };
     if (job) return null;
-    if (far(kitchen) < 4) return { text: `Press E to deliver karak (${PAY.karak} Dhs, +${PAY.tip} if fast)`, run() {
-      const door = doors[Math.floor(Math.random() * doors.length)];
-      job = { kind: "karak", stops: [door], next: 0, left: tipTime(door) };
+    const from = karak.find(s => far(s.at) < 4);
+    if (from) return { text: `Press E to deliver karak (${PAY.karak} Dhs, +${PAY.tip} if fast)`, run() {
+      const door = from.doors[Math.floor(Math.random() * from.doors.length)];
+      job = { kind: "karak", stops: [door], next: 0, left: tipTime(from.at, door) };
+    } };
+    if (player.onFoot && far(counter) < 3) return { text: `Press E to wait tables at KFC (${PAY.table} Dhs a table, +${PAY.tip} if fast)`, run() {
+      job = { kind: "waiter", stops: tables.flatMap(t => [t, counter, t]), next: 0, left: shiftTime };
     } };
     if (player.onFoot && far(s0) < 4) return { text: `Press E to run the promenade in ${courseTime} s (${PAY.run} Dhs)`, run() { job = { kind: "run", stops: course.slice(1), next: 0, left: courseTime }; } };
     return null;
@@ -91,9 +124,13 @@ export function createJobs(scene: THREE.Scene, save: Save, player: { pos: THREE.
   function work(dt: number, j: Job) {
     j.left = Math.max(0, j.left - dt);
     // Flying, jumping across the map or sailing off would make timed jobs free money.
-    if (!(player.onFoot || (player.riding && j.kind !== "run")) || (player.airborne && j.kind === "run") || last.distanceTo(pos) > 5) { job = null; return say("Job cancelled"); }
-    if (around() && far(j.stops[j.next]) < 6 && ++j.next === j.stops.length) {
+    if (!(player.onFoot || (player.riding && j.kind === "karak")) || (player.airborne && j.kind !== "karak") || last.distanceTo(pos) > 5) { job = null; return say("Job cancelled"); }
+    if (around() && far(j.stops[j.next]) < (j.kind === "waiter" ? 2.6 : 6)) {
+      const done = ++j.next === j.stops.length;
+      if (j.kind === "waiter" && j.next % 3 === 0) earn(PAY.table + (done && j.left ? PAY.tip : 0), !done ? "table served" : j.left ? "shift done, with a tip" : "shift done");
+      if (!done) return;
       job = null;
+      if (j.kind === "waiter") return;
       if (j.kind === "run") earn(PAY.run, "for the run");
       else earn(PAY.karak + (j.left ? PAY.tip : 0), j.left ? "with a tip" : "for the karak");
     } else if (j.kind === "run" && !j.left) { job = null; say("Out of time"); }
@@ -106,6 +143,7 @@ export function createJobs(scene: THREE.Scene, save: Save, player: { pos: THREE.
     get status() {
       if (!job) return "";
       const { kind, stops, next } = job, left = Math.ceil(job.left);
+      if (kind === "waiter") return `KFC table ${Math.floor(next / 3) + 1} of ${tables.length}: ${["take the order", "fetch the food from the counter", "serve the food"][next % 3]}, ${left ? `tip for ${left} s` : "too late for a tip"}`;
       return kind === "run" ? `Promenade run: gate ${next + 1} of ${stops.length}, ${left} s left`
         : `Karak delivery: ${Math.round(far(stops[0]) / 10) * 10} m to go, ${left ? `tip for ${left} s` : "too late for a tip"}`;
     },
@@ -116,11 +154,12 @@ export function createJobs(scene: THREE.Scene, save: Save, player: { pos: THREE.
       showing -= dt;
       if (job) work(dt, job);
       last.copy(pos);
-      for (const { o, at, wait } of [gold, trash]) {
+      tray.visible = job?.kind === "waiter" && job.next % 3 === 2;
+      for (const { o, at, wait, y } of [gold, trash]) {
         at.forEach((p, i) => {
           wait[i] = Math.max(0, wait[i] - dt);
           if (o === gold.o && !wait[i] && around() && far(p) < 1.8) { wait[i] = RESPAWN; earn(PAY.coin, "coin"); }
-          o.setMatrixAt(i, wait[i] ? hidden : M.makeRotationY(o === gold.o ? time * 2.5 + i : i).setPosition(p[0], groundAt(p)!, p[1]));
+          o.setMatrixAt(i, wait[i] ? hidden : M.makeRotationY(o === gold.o ? time * 2.5 + i : i).setPosition(p[0], y[i], p[1]));
         });
         o.instanceMatrix.needsUpdate = true;
       }

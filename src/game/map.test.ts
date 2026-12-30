@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { afloat, blocked, bluePiers, buildings, cemeteryGate, concourse, corners, crossing, decks, groundAt, inBox, LAND, lineDist, mangroves, onLand, piers, places, ring, roads, shop, shopfronts, stands, streets, tower } from "./map.ts";
+import { afloat, blocked, bluePiers, buildings, cemeteryGate, concourse, corners, crossing, decks, groundAt, inBox, LAND, lineDist, mangroves, onLand, piers, places, ring, roads, shapes, shop, shopfronts, stands, streets, tower } from "./map.ts";
 
 test("spawn points are walkable", () => {
   for (const p of places) {
@@ -66,6 +66,22 @@ test("minor streets stay on land and clear of buildings, and the cemetery is ent
     for (const b of buildings) if (Math.hypot(b.x - s.pts[0][0], b.z - s.pts[0][1]) < 2000) for (const p of corners(b)) assert.ok(lineDist(p, s.pts) > s.width / 2, b.name);
   }
   assert.ok(!blocked(cemeteryGate) && !blocked([-2016, -1383]) && blocked([-2062, -1326]));
+});
+
+test("generated buildings stay in their plot and on the window grid, and nothing floats", () => {
+  const looks = new Set<string>();
+  buildings.forEach((b, i) => {
+    if (!shapes[i].length) return assert.ok(!tower(b) && b.style !== "low");
+    assert.equal(shapes[i].at(-1)!.y1, LAND + b.h);
+    for (const p of shapes[i]) {
+      const lo = [p.x - p.w / 2, p.z - p.d / 2], hi = [p.x + p.w / 2, p.z + p.d / 2];
+      assert.ok([...lo, ...hi, p.y0 - LAND, p.y1 - LAND].every(v => v % 4 === 0) && p.w >= 12 && p.d >= 12 && p.y1 > p.y0 && p.y1 <= LAND + b.h, JSON.stringify(p));
+      const below = p.y0 === (tower(b) ? LAND + 4 : LAND) ? [b] : shapes[i].filter(q => q.y1 === p.y0);
+      assert.ok(below.some(q => lo[0] >= q.x - q.w / 2 && hi[0] <= q.x + q.w / 2 && lo[1] >= q.z - q.d / 2 && hi[1] <= q.z + q.d / 2), `floating: ${JSON.stringify(p)}`);
+    }
+    looks.add(JSON.stringify(shapes[i].map(p => [p.x - b.x, p.z - b.z, p.w, p.d, p.y0, p.y1])));
+  });
+  assert.ok(looks.size > buildings.filter(tower).length / 2, `only ${looks.size} different towers`);
 });
 
 test("open creek is not walkable", () => assert.equal(groundAt([-600, -400]), null));

@@ -77,16 +77,43 @@ function texture() {
   return t;
 }
 
+/** Of a box's six faces a viewer sees three at most, so only three are drawn, and each box turns them to the viewer.
+ *  Corners come as (u, v, axis). A face on the far side is turned, not mirrored, so its front stays outside. */
+const FACES = /* glsl */ `
+  attribute vec3 middle;
+  attribute vec3 size;
+  vec3 facing( vec3 toViewer ) {
+    vec3 s = mix( vec3( - 1.0 ), vec3( 1.0 ), step( 0.0, toViewer ) );
+    return position.z < 0.5 ? vec3( s.x, 0.0, 0.0 ) : position.z < 1.5 ? vec3( 0.0, s.y, 0.0 ) : vec3( 0.0, 0.0, s.z );
+  }
+  vec3 corner( vec3 n ) {
+    float s = n.x + n.y + n.z, u = position.x * s, v = position.y;
+    return middle + size * ( position.z < 0.5 ? vec3( 0.5 * s, u, v ) : position.z < 1.5 ? vec3( v, 0.5 * s, u ) : vec3( u, v, 0.5 * s ) );
+  }`;
+
+/** Draws the boxes into the shadow map. three.js draws back faces there, so the boxes turn the faces away from the sun. */
+function shadowMaterial() {
+  const mat = new THREE.MeshDepthMaterial();
+  mat.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", `#include <common>\n${FACES}`)
+      .replace("#include <begin_vertex>", "vec3 transformed = corner( facing( - vec3( viewMatrix[ 0 ].z, viewMatrix[ 1 ].z, viewMatrix[ 2 ].z ) ) );");
+  };
+  return mat;
+}
+
 function blockMaterial() {
   const mat = new THREE.MeshLambertMaterial(), blocks = { value: texture() };
+  mat.defines = { HAS_NORMAL: "" }; // the shader makes the normals; without this three.js skips the shadow offset
   mat.onBeforeCompile = s => {
     s.uniforms.blocks = blocks;
     s.vertexShader = s.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec2 tiles;\nvarying vec3 vWorld;\nvarying vec3 vFace;\nvarying float vTile;")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vWorld = ( instanceMatrix * vec4( position, 1.0 ) ).xyz;
-        vFace = normal;
-        vTile = abs( normal.y ) > 0.5 ? tiles.x : tiles.y;`);
+      .replace("#include <common>", `#include <common>\n${FACES}\nattribute vec2 tiles;\nvarying vec3 vWorld;\nvarying vec3 vFace;\nvarying float vTile;`)
+      .replace("#include <beginnormal_vertex>", "vec3 objectNormal = facing( cameraPosition - middle );")
+      .replace("#include <begin_vertex>", `vec3 transformed = corner( objectNormal );
+        vWorld = transformed;
+        vFace = objectNormal;
+        vTile = abs( objectNormal.y ) > 0.5 ? tiles.x : tiles.y;`);
     s.fragmentShader = s.fragmentShader
       .replace("#include <common>", "#include <common>\nprecision highp sampler2DArray;\nuniform sampler2DArray blocks;\nvarying vec3 vWorld;\nvarying vec3 vFace;\nvarying float vTile;")
       .replace("#include <map_fragment>", `
@@ -125,21 +152,30 @@ export class Blocks {
   }
   /** Adds everything to the scene. The returned function hides cells too far from the viewpoint. */
   build(scene: THREE.Scene) {
-    const mat = blockMaterial(), cube = new THREE.BoxGeometry(), M = new THREE.Matrix4(), cells: { o: THREE.InstancedMesh; x: number; z: number; far: number }[] = [];
+    const mat = blockMaterial(), shadow = shadowMaterial(), cells: { o: THREE.Mesh; x: number; z: number; far: number }[] = [];
+    const corners = new THREE.BufferAttribute(new Float32Array([0, 1, 2].flatMap(axis => [-0.5, -0.5, axis, 0.5, -0.5, axis, 0.5, 0.5, axis, -0.5, 0.5, axis])), 3);
+    const index = [0, 4, 8].flatMap(i => [i, i + 1, i + 2, i, i + 2, i + 3]), all = new THREE.Box3(), box = new THREE.Box3();
     for (const [key, v] of this.lists) {
-      const n = v.length / 8, [cx, cz, range] = key.split(","), far = REACH[range as Range], tiles = new Float32Array(n * 2);
-      const geo = new THREE.BufferGeometry();
-      for (const a of ["position", "normal"]) geo.setAttribute(a, cube.getAttribute(a));
-      geo.setIndex(cube.index);
-      const o = new THREE.InstancedMesh(geo, mat, n);
+      const n = v.length / 8, [cx, cz, range] = key.split(","), far = REACH[range as Range], tiles = new Uint8Array(n * 2), middle = new Float32Array(n * 3), size = new Float32Array(n * 3);
+      const geo = new THREE.InstancedBufferGeometry();
+      geo.setAttribute("position", corners);
+      geo.setIndex(index);
+      geo.instanceCount = n;
+      const o = new THREE.Mesh(geo, mat);
+      o.customDepthMaterial = shadow;
+      all.makeEmpty();
       for (let i = 0; i < n; i++) {
         const [x0, y0, z0, x1, y1, z1, top, side] = v.slice(i * 8, i * 8 + 8);
-        o.setMatrixAt(i, M.makeScale(x1 - x0, y1 - y0, z1 - z0).setPosition((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
+        middle.set([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], i * 3);
+        size.set([x1 - x0, y1 - y0, z1 - z0], i * 3);
+        all.union(box.set(box.min.set(x0, y0, z0), box.max.set(x1, y1, z1)));
         tiles.set([top, side], i * 2);
       }
       geo.setAttribute("tiles", new THREE.InstancedBufferAttribute(tiles, 2));
+      geo.setAttribute("middle", new THREE.InstancedBufferAttribute(middle, 3));
+      geo.setAttribute("size", new THREE.InstancedBufferAttribute(size, 3));
+      geo.boundingSphere = all.getBoundingSphere(new THREE.Sphere());
       o.castShadow = o.receiveShadow = true;
-      o.computeBoundingSphere();
       scene.add(o);
       if (far < Infinity) cells.push({ o, x: (Number(cx) + 0.5) * SPLIT, z: (Number(cz) + 0.5) * SPLIT, far: far + SPLIT * 0.71 });
     }

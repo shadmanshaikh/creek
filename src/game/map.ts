@@ -201,8 +201,19 @@ export const zones = [
 /** Vehicle shop beside the marina pier. Its open front faces west, with one display stand per item in `items`. */
 export const shop = { x: -146, z: 74, w: 8, d: 20, rot: 0 };
 export const stands = [66.5, 71.5, 76.5, 81.5].map(z => ({ x: -158, z, w: 5.4, d: 2.8, rot: 0 }));
-/** Karak stall on the marina plaza, open to the west. */
-export const stall = { x: -156, z: 30, w: 4, d: 4, rot: 0 };
+/** Karak stalls, all open to the west: marina plaza, promenade, Central Park and Creek Beach. */
+export const stalls = ([["CREEK KARAK", -156, 30], ["SUNSET KARAK", -212, -362], ["KARAK GARDEN", 126, -186], ["KARAK AL BAHAR", 492, 112]] as const)
+  .map(([name, x, z]) => ({ name, x, z, w: 4, d: 4, rot: 0 }));
+/** Terrace of the KFC in Dubai Creek Residences South: a counter against the west front, and tables. */
+export const kfc = {
+  counter: { x: -228, z: 154, w: 1.2, d: 8, rot: 0 },
+  tables: [[-237, 146], [-237, 162], [-243, 154], [-249, 146], [-249, 162]].map(([x, z]) => ({ x, z, w: 1.4, d: 1.4, rot: 0 })),
+};
+/** Small solid things that stand free on the ground. */
+export const props = [
+  { ...shop, top: LAND + 4.6 }, ...stands.map(s => ({ ...s, top: LAND + 2.3 })), ...stalls.map(s => ({ ...s, top: LAND + 3.2 })),
+  { ...kfc.counter, top: LAND + 1.1 }, ...kfc.tables.map(s => ({ ...s, top: LAND + 1 })),
+];
 
 /** Game position of a place surveyed in metres east and south of Creek metro station.
  *  The game's island is drawn 1.17 times life size and its creek is shorter, so north to south is stretched in pieces. */
@@ -296,7 +307,7 @@ export const buildings: Building[] = [];
       clear(p => lineDist(p, blueLine.pts), 10) &&
       decks.every(d => clear(p => segDist(p, d.a, d.b), d.width / 2 + 8)) &&
       places.every(s => !inBox(s.at, b, 8)) &&
-      [shop, stall, ...stands].every(s => !corners(s, 6).some(p => inBox(p, b)) && !pts.some(p => inBox(p, s, 6)));
+      props.every(s => !corners(s, 6).some(p => inBox(p, b)) && !pts.some(p => inBox(p, s, 6)));
     if (free) buildings.push(b);
     return free;
   };
@@ -378,17 +389,47 @@ export const deckHeight = (d: Deck, t: number) => LAND + d.rise * (d.kind === "v
 
 /** Glazed ground floor under the metro station. */
 export const concourse = { x: station.at[0], z: station.at[1], w: 40, d: 20, rot: station.rot };
-export const blocked = (p: P) => (lineDist(p, cemetery, true) < 1 && len(p, cemeteryGate) > 5) || [concourse, shop, stall, ...stands].some(b => inBox(p, b, 0.6)) || buildings.some(b => inBox(p, b, tower(b) ? 4.6 : 0.6));
+export const blocked = (p: P) => (lineDist(p, cemetery, true) < 1 && len(p, cemeteryGate) > 5) || [concourse, ...props].some(b => inBox(p, b, 0.6)) || buildings.some(b => inBox(p, b, tower(b) ? 4.6 : 0.6));
 
-/** Height of the ledge where a tower's shaft gets thinner, or 0 for a straight tower. */
-export const setback = (b: Building, i: number) => (!b.name && tower(b) && i % 4 === 1 && b.h > 60 && b.w > 16 && b.d > 16 ? LAND + Math.round((b.h * 0.7) / 4) * 4 : 0);
+/** One storey block of a tower, by centre, size and height range. */
+export type Part = { x: number; z: number; w: number; d: number; y0: number; y1: number };
+/** Generates a tower above its shop floor, or a low block from the ground, from a seed: twin slabs, or up to four tiers that shrink on random sides and may
+ *  have notched corners. Every edge stays on the 4 m window grid, and the last part is always the highest. */
+function shape(b: Building, seed: number): Part[] {
+  const r = rng(seed * 7919 + 13), y = tower(b) ? LAND + 4 : LAND, top = LAND + b.h, whole = { x: b.x, z: b.z, w: b.w, d: b.d, y0: y, y1: top };
+  if (b.name || b.h < (tower(b) ? 28 : 16) || Math.min(b.w, b.d) < (tower(b) ? 20 : 16)) return [whole];
+  const at = (k: number) => LAND + Math.round((b.h * k) / 4) * 4, size = Math.max(b.w, b.d);
+  if (size >= 36 && b.h > 80 && r() < 0.35) {
+    const base = at(0.1 + r() * 0.3), off = ((size - 16) / 2) * (r() < 0.5 ? 1 : -1);
+    const slab = (o: number, y1: number): Part => (b.w >= b.d ? { ...whole, x: b.x + o, w: 16, y0: base, y1 } : { ...whole, z: b.z + o, d: 16, y0: base, y1 });
+    return [{ ...whole, y1: base }, slab(-off, at(0.6 + r() * 0.3)), slab(off, top)];
+  }
+  const parts: Part[] = [], tiers = 1 + Math.floor(r() * 4);
+  let { x, z, w, d } = b, y0 = y;
+  for (let i = 1; i <= tiers; i++) {
+    const y1 = i === tiers ? top : at(0.3 + (0.62 * (i - 1 + r())) / (tiers - 1));
+    if (y1 <= y0) continue;
+    const notched = w >= 20 && d >= 20 && r() < 0.35;
+    parts.push(...(notched ? [{ x, z, w: w - 8, d, y0, y1 }, { x, z, w, d: d - 8, y0, y1 }] : [{ x, z, w, d, y0, y1 }]));
+    y0 = y1;
+    // How far each side steps in. Above notched corners all four must, or the corners would hang in the air.
+    const step = (left: number) => (notched || (left >= 16 && r() < 0.55) ? 4 : 0);
+    const a = step(w), c = step(w - a), e = step(d), f = step(d - e);
+    [x, z, w, d] = [x + (a - c) / 2, z + (e - f) / 2, w - a - c, d - e - f];
+  }
+  return parts;
+}
+/** The parts of each building, in the order of `buildings`; empty for sheds and landmarks. */
+export const shapes = buildings.map((b, i) => (tower(b) || b.style === "low" ? shape(b, i) : []));
 /** Everything that can be landed on or flown into, as boxes from the ground to `top`. */
 export const solids = [
-  { ...concourse, top: LAND + 23 }, { ...shop, top: LAND + 4.6 }, { ...stall, top: LAND + 3.2 }, ...stands.map(s => ({ ...s, top: LAND + 2.3 })),
+  { ...concourse, top: LAND + 23 }, ...props,
   ...buildings.flatMap((b, i) => {
-    const top = LAND + b.h, mid = setback(b, i), box = (w: number, d: number, top: number) => ({ x: b.x, z: b.z, w, d, top });
-    if (!tower(b)) return [box(b.w, b.d, top)];
-    return [box(b.w + 8, b.d + 8, LAND + 4), ...(mid ? [box(b.w, b.d, mid), box(b.w - 8, b.d - 8, top)] : [box(b.w, b.d, top)]), ...(b.h > 60 ? [box(8, 8, top + 4)] : [])];
+    const top = LAND + b.h, last = shapes[i].at(-1), box = (w: number, d: number, top: number) => ({ x: b.x, z: b.z, w, d, top });
+    if (!last) return [box(b.w, b.d, top)];
+    const parts = shapes[i].map(({ x, z, w, d, y1 }) => ({ x, z, w, d, top: y1 }));
+    if (!tower(b)) return parts;
+    return [box(b.w + 8, b.d + 8, LAND + 4), ...parts, ...(b.h > 60 ? [{ x: last.x, z: last.z, w: 8, d: 8, top: top + 4 }] : [])];
   }),
 ];
 
@@ -436,12 +477,14 @@ export const routes = {
   ]), false),
 };
 const parkLoop = [...circle(562, 362, 78 / M_PER_PX), m(562 + 78 / M_PER_PX, 362)];
-export const walks = [
-  { route: routes.ring, offs: [-15, 15], count: 60 },
-  { route: route(smooth(trace("440,380 450,350 464,322 480,300 498,286")), false), offs: [-7, 7], count: 26 },
-  { route: route(smooth(parkLoop.slice(0, -1), true), true), offs: [0], count: 14 },
-];
 export const beach = smooth(trace("687,398 682,420 668,455 650,485 632,520 618,550"));
+export const walks = [
+  { route: routes.ring, offs: [-15, 15], count: 100 },
+  { route: route(smooth(trace("440,380 450,350 464,322 480,300 498,286")), false), offs: [-7, 7], count: 50 },
+  { route: route(smooth(parkLoop.slice(0, -1), true), true), offs: [0], count: 26 },
+  // South of the road bridge only, so nobody walks through its traffic.
+  { route: route([...along(beach, 8, -9)].map(q => q.p).filter(p => p[1] > 5), false), offs: [-1.5, 1.5], count: 30 },
+];
 
 /** The two marine stations: 0 is Al Jadaf, 1 is the marina. Boats moor side-on at `b`. */
 export const piers = [

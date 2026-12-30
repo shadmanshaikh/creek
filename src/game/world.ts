@@ -5,9 +5,10 @@ import { drawLandmark, drawScenery } from "./landmarks";
 import { createLife } from "./life";
 import {
   CELL, LAND, along, beach, buildings, cemetery, concourse, deckAt, decks, eastBank, groundAt, inBox, inPoly, island, lineDist, m, metro, onLand,
-  blueLine, parks, pillars, pitches, places, pontoons, ring, rng, roads, setback, shop, snap, stall, stands, station, streets, tower, westBank, type Building, type P,
+  blueLine, parks, pillars, pitches, places, pontoons, props, ring, rng, roads, shapes, shop, snap, stands, station, streets, tower, westBank, type Building, type P,
 } from "./map";
 import { createPerson, flatColors } from "./person";
+import { chats } from "./spots";
 import { models } from "./vehicles";
 import { Blocks, Grid, type Block } from "./voxels";
 
@@ -177,9 +178,17 @@ function city(v: Blocks, scene: THREE.Scene) {
     if (b.name && (b.style === "shed" || b.style === "low" || b.style === "mall")) for (const s of [-1, 1]) for (const alongX of [true, false]) signOn(scene, b, top - 3, s, alongX);
     if (!tower(b) && b.style !== "shed" && b.style !== "low") return drawLandmark(v, scene, b);
     if (!tower(b)) {
-      block(b.x, b.z, b.w, b.d, LAND, top);
-      roof(b.x, b.z, b.w, b.d, top, trim);
-      v.box("metal", b.x + (r() < 0.5 ? 2 : -2), top, b.z, 2, 2, 2, "mid");
+      const parts = shapes[n].length ? shapes[n] : [{ ...b, y0: LAND, y1: top }], { x, z, w, d } = parts.at(-1)!;
+      for (const p of parts) {
+        block(p.x, p.z, p.w, p.d, p.y0, p.y1);
+        roof(p.x, p.z, p.w + 0.3, p.d + 0.3, p.y1, trim);
+      }
+      // Rooftop: a raised skylight on some sheds, and cooling units or water tanks.
+      if (b.style === "shed" && r() < 0.5) v.box("glass", x, top, z, w >= d ? w - 6 : 3, 1.2, w >= d ? 3 : d - 6, "mid");
+      else for (let i = 1 + Math.floor(r() * 3); i--;) {
+        const s = 1.5 + r() * 1.5;
+        v.box(r() < 0.7 ? "metal" : "white", x + (r() - 0.5) * (w - 6), top, z + (r() - 0.5) * (d - 6), s, 1 + r() * 1.4, s, "mid");
+      }
       return;
     }
     const P = LAND + 4;
@@ -189,35 +198,29 @@ function city(v: Blocks, scene: THREE.Scene) {
         v.box(i % 2 ? "white" : n % 2 ? "red" : "blue", b.x + x + 1, P - 1, b.z + s * (b.d / 2 + 5), 2, 0.5, 2, "near");
     }
     roof(b.x, b.z, b.w + 8, b.d + 8, P, trim);
-    /** Shaft with a balcony ledge on alternate faces of every floor. */
-    const shaft = (x: number, z: number, w: number, d: number, y0: number, y1: number) => {
+    const facade = Math.floor(r() * 4); // 0 long balconies, 1 short pairs, 2 staggered, 3 upright fins
+    for (const { x, z, w, d, y0, y1 } of shapes[n]) {
       block(x, z, w, d, y0, y1);
-      const long = w >= d, len = long ? w : d, off = (long ? d : w) / 2 + 0.75, part = n % 2 ? len - 8 : len / 2 - 4;
-      for (let y = y0 + 4; y < y1; y += 4)
-        for (const s of [-1, 1])
-          for (const k of n % 2 ? [0] : [-1, 1]) {
-            const u = (k * len) / 4;
-            v.box(trim, long ? x + u : x + s * off, y - 0.25, long ? z + s * off : z + u, long ? part : 1.5, 0.75, long ? 1.5 : part, "mid");
-          }
-    };
-    const kind = b.name ? 0 : n % 4, { w, d } = b, mid = setback(b, n);
-    if (mid) {
-      shaft(b.x, b.z, w, d, P, mid);
-      roof(b.x, b.z, w, d, mid, trim);
-      shaft(b.x, b.z, w - 8, d - 8, mid, top);
-      roof(b.x, b.z, w - 8, d - 8, top, trim);
-    } else if (kind === 2 && b.h > 60 && w > 16 && d > 16) { // notched corners read as round from afar
-      shaft(b.x, b.z, w - 8, d, P, top);
-      shaft(b.x, b.z, w, d - 8, P, top);
-      roof(b.x, b.z, w - 8, d, top, trim);
-    } else {
-      shaft(b.x, b.z, w, d, P, top);
-      roof(b.x, b.z, w, d, top, trim);
+      roof(x, z, w + 0.3, d + 0.3, y1, trim); // stands out a little, so it never flickers against the wall of the next tier
+      const long = w >= d, len = long ? w : d, off = (long ? d : w) / 2 + 0.75, part = facade ? len / 2 - 4 : len - 8;
+      const put = (s: number, u: number, y: number, width: number, h: number) => v.box(trim, long ? x + u : x + s * off, y, long ? z + s * off : z + u, long ? width : 1.5, h, long ? 1.5 : width, "mid");
+      for (const s of [-1, 1]) {
+        if (facade === 3) for (let u = -len / 2; u <= len / 2; u += 8) put(s, u, y0, 0.6, y1 - y0);
+        else for (let y = y0 + 4, i = 0; y < y1; y += 4, i++)
+          for (const k of facade === 0 ? [0] : facade === 1 ? [-1, 1] : [i % 2 ? s : -s]) put(s, (k * len) / 4, y - 0.25, part, 0.75);
+      }
     }
-    if (b.h > 60) { // crown: plant floor, then a mast or a lit lantern
-      v.box(trim, b.x, top, b.z, 8, 4, 8);
-      if (n % 3) v.box("metal", b.x, top + 4, b.z, 1, 14, 1);
-      else v.box("lamp", b.x, top + 4, b.z, 4, 3, 4);
+    if (b.h > 60) { // crown: plant floor, then a mast, a lit lantern, a stepped tip or a frame
+      const { x, z } = shapes[n].at(-1)!, y = top + 4;
+      v.box(trim, x, top, z, 8, 4, 8);
+      const tip = Math.floor(r() * 4);
+      if (tip === 0) v.box("metal", x, y, z, 1, 14, 1);
+      if (tip === 1) v.box("lamp", x, y, z, 4, 3, 4);
+      if (tip === 2) [6, 4, 2].forEach((s, i) => v.box(trim, x, y + i * 3, z, s, 3, s));
+      if (tip === 3) {
+        for (const a of [-3.5, 3.5]) for (const c of [-3.5, 3.5]) v.box("metal", x + a, y, z + c, 1, 8, 1);
+        roof(x, z, 8, 8, y + 8, "metal");
+      }
     }
     if (b.name) for (const s of [-1, 1]) for (const alongX of [true, false]) signOn(scene, b, top - 6, s, alongX);
   });
@@ -309,7 +312,7 @@ function greenery(v: Blocks, scene: THREE.Scene) {
   const r = rng(5), taken = new Set<string>();
   const clear = (p: P) => onLand(p) && !buildings.some(b => inBox(p, b, 7)) && roads.every(q => lineDist(p, q.pts, q === ring) > q.width / 2 + 1)
     && decks.every(d => lineDist(p, [d.a, d.b]) > d.width / 2 + 2) && lineDist(p, metro.pts) > 18 && lineDist(p, blueLine.pts) > 10 && !pitches.some(b => inBox(p, b, 3)) && !inPoly(p, cemetery) && streets.every(q => lineDist(p, q.pts) > q.width / 2 + 1) && places.every(s => lineDist(p, [s.at, s.at]) > 14)
-    && [shop, stall, ...stands].every(b => !inBox(p, b, 6));
+    && props.every(b => !inBox(p, b, 10)) && chats.every(q => lineDist(p, [q, q]) > 5);
   /** One plant per cell. */
   const spot = (q: P): P | null => {
     const p = snap(q), k = p.join();
@@ -320,21 +323,32 @@ function greenery(v: Blocks, scene: THREE.Scene) {
   const palm = (q: P) => {
     const p = spot(q);
     if (!p) return;
-    const [x, z] = p, h = 6 + Math.floor(r() * 3), y = LAND + h;
-    v.box("log", x, LAND, z, 0.8, h, 0.8, "mid");
-    v.box("palm", x, y, z, 2, 1, 2, "mid");
+    const [x, z] = p, h = 5 + Math.floor(r() * 5), y = LAND + h, bend = Math.round(h * (0.4 + r() * 0.3));
+    const tx = x + (r() - 0.5) * 1.4, tz = z + (r() - 0.5) * 1.4; // the upper trunk leans away from the lower one
+    v.box("log", x, LAND, z, 0.9, bend, 0.9, "mid");
+    v.box("log", tx, LAND + bend - 0.3, tz, 0.7, h - bend + 0.3, 0.7, "mid");
+    v.box("palm", tx, y, tz, 2, 1, 2, "mid");
+    if (r() < 0.3) v.box("gold", tx + 0.6, y - 1, tz, 0.7, 1, 0.7, "near"); // dates
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { // four fronds that droop in steps
-      v.box("palm", x + a * 2, y, z + b * 2, a ? 2 : 1, 0.6, b ? 2 : 1, "mid");
-      v.box("palm", x + a * 3.5, y - 0.8, z + b * 3.5, 1, 1, 1, "mid");
+      const l = 1.5 + r() * 1.8, wide = 0.8 + r() * 0.5, drop = 0.5 + r() * 0.7;
+      v.box("palm", tx + a * (1 + l / 2), y + 0.1, tz + b * (1 + l / 2), a ? l : wide, 0.6, b ? l : wide, "mid");
+      v.box("palm", tx + a * (1.4 + l), y + 0.1 - drop, tz + b * (1.4 + l), 1, 0.9, 1, "mid");
     }
   };
   const tree = (q: P) => {
     const p = spot(q);
     if (!p) return;
-    const [x, z] = p, h = 4 + Math.floor(r() * 3);
-    v.box("log", x, LAND, z, 1, h, 1, "mid");
-    v.box("leaves", x, LAND + h - 2, z, 5, 2, 5, "mid");
-    v.box("leaves", x, LAND + h, z, 3, 2, 3, "mid");
+    const [x, z] = p, h = 3 + Math.floor(r() * 3), kind = r(), leaf = (a: number, y: number, c: number, w: number, high: number, d = w) => v.box("leaves", x + a, LAND + y, z + c, w, high, d, "mid");
+    const trunk = 0.6 + r() * 0.6;
+    v.box("log", x, LAND, z, trunk, h, trunk, "mid");
+    if (kind < 0.55) { // round crown: a core with lumps on it
+      const s = 3.5 + r() * 2;
+      leaf(0, h - 1, 0, s, 2.6);
+      for (let i = 0; i < 3; i++) leaf((r() - 0.5) * s, h - 1.4 + r() * 2.4, (r() - 0.5) * s, s * (0.45 + r() * 0.25), 1.6 + r());
+    } else if (kind < 0.8) { // ghaf: a wide, flat shade
+      leaf(0, h, 0, 5 + r() * 3, 1, 5 + r() * 3);
+      leaf(r() - 0.5, h + 1, r() - 0.5, 3 + r() * 1.5, 0.8);
+    } else for (let i = 0, n = 3 + Math.floor(r() * 2); i < n; i++) leaf(0, 1 + i * 1.8, 0, 3 - (i * 2.2) / n, 1.8); // cypress
   };
 
   for (const q of roads.filter(q => q.width >= 18))
@@ -392,19 +406,29 @@ function marina(v: Blocks) {
     v.add("wood", ax, 0.6, z - 1, bx, 1.2, z + 1);
     for (let x = ax + 6; x < bx - 4; x += 8)
       for (const s of [-1, 1]) {
-        const L = r() < 0.5 ? 10 : 14, at = (q: number) => z + s * (2 + q);
+        const L = 9 + Math.floor(r() * 7), W = 2.8 + (L - 9) * 0.2, at = (q: number) => z + s * (2 + q);
         if (r() < 0.2 || groundAt([x, at(L + 6)]) !== null) continue;
         // Bow points away from the pontoon; `q` is the distance from the stern.
         const part = (b: Block, w: number, q0: number, q1: number, y0: number, y1: number) =>
           v.add(b, x - w / 2, y0, Math.min(at(q0), at(q1)), x + w / 2, y1, Math.max(at(q0), at(q1)), "mid");
-        part("white", 4, 0, L - 4, 0.3, 2);
-        part("white", 3, L - 4, L - 2, 0.5, 2.2);
-        part("white", 1.6, L - 2, L, 0.8, 2.4);
-        part("wood", 3.2, 0, 2.4, 2, 2.1);
-        part("dark", 3, 2.6, L - 5, 2, 3);
-        part("white", 3.2, 2.4, L - 5.4, 3, 3.4);
-        if (L > 10) part("dark", 2.2, 3.4, 6.6, 3.4, 4.2), part("white", 2.6, 3, 7, 4.2, 4.5);
-        part("metal", 0.25, 3.2, 3.45, 3.4, 6.4);
+        const kind = r(), hull: Block = r() < 0.7 ? "white" : r() < 0.5 ? "blue" : "dark";
+        part(hull, W, 0, L - 4, 0.3, 2);
+        part(hull, W * 0.75, L - 4, L - 2, 0.5, 2.2);
+        part(hull, W * 0.4, L - 2, L, 0.8, 2.4);
+        part("wood", W * 0.8, 0, 2.4, 2, 2.1);
+        if (kind < 0.25) { // sailing boat: low cabin, tall mast, sail rolled up on the boom
+          part("white", W * 0.6, 3, L - 4, 2, 2.7);
+          part("metal", 0.25, L / 2, L / 2 + 0.25, 2.7, 6 + L * 0.6);
+          part(r() < 0.5 ? "blue" : "cream", 0.5, 1.5, L / 2, 3.6, 4.1);
+          continue;
+        }
+        const decks = L < 11 ? 1 : 1 + Math.floor(r() * 3), back = 2 + r();
+        let y = 2, bow = L - 4.4 - r();
+        for (let i = 0; i < decks && bow - back - i > 2; i++, y += 1.4, bow -= 1.4 + r()) { // each deck is shorter than the one below
+          part("dark", W * (0.76 - i * 0.12), back + i, bow, y, y + 1);
+          part("white", W * (0.82 - i * 0.12), back + i - 0.3, bow - 0.3, y + 1, y + 1.4);
+        }
+        part("metal", 0.25, back + decks, back + decks + 0.25, y, y + 1.5 + r() * 2);
       }
   }
 }
@@ -417,10 +441,11 @@ function skyline(v: Blocks) {
     v.box("metal", x, a, z, w * 0.5, b - a - 18, w);
   });
   for (let i = 0; i < 130; i++) {
-    const h = 50 + r() ** 2.4 * 270, w = 28 + r() * 28, px = x + (r() - 0.6) * 1700, pz = z + (r() + r() - 1) * 2900;
+    const h = 50 + r() ** 2.4 * 270, w = 28 + r() * 28, tiers = 1 + Math.floor(r() * 3), k = 0.7 + r() * 0.5, px = x + (r() - 0.6) * 1700, pz = z + (r() + r() - 1) * 2900;
     if (Math.hypot(px - x, pz - z) < 90) continue;
-    v.box(r() < 0.5 ? "metal" : "concrete", px, 0, pz, w, h, w * (0.7 + r() * 0.5));
-    if (r() < 0.5) v.box("metal", px, h, pz, w * 0.5, h * 0.16, w * 0.5);
+    const skin: Block = r() < 0.5 ? "metal" : "concrete";
+    for (let i = 0; i < tiers; i++) v.box(skin, px, (i * h) / tiers, pz, w * (1 - i * 0.25), h / tiers, w * k * (1 - i * 0.25));
+    if (r() < 0.4) v.box("metal", px, h, pz, 4, h * 0.2, 4);
   }
 }
 
@@ -428,9 +453,10 @@ function cloudLayer() {
   const r = rng(31), list: THREE.Matrix4[] = [];
   for (let i = 0; i < 90; i++) {
     const x = (r() - 0.5) * 9000, z = (r() - 0.5) * 9000;
-    for (let k = 0; k < 3; k++) {
-      const w = 80 + Math.floor(r() * 8) * 20, d = 60 + Math.floor(r() * 5) * 20;
-      list.push(new THREE.Matrix4().makeScale(w, 14, d).setPosition(x + Math.round((r() - 0.5) * 8) * 20, 420, z + Math.round((r() - 0.5) * 6) * 20));
+    const y = 400 + Math.floor(r() * 5) * 20, size = 0.6 + r() * 0.8;
+    for (let k = 0, n = 2 + Math.floor(r() * 4); k < n; k++) { // up to five slabs; later ones are smaller and may sit on top
+      const f = size * (1 - k * 0.13), w = (80 + r() * 140) * f, d = (60 + r() * 80) * f, up = k && r() < 0.5 ? 12 : 0;
+      list.push(new THREE.Matrix4().makeScale(w, 14, d).setPosition(x + (r() - 0.5) * 160 * size, y + up + k * 0.1, z + (r() - 0.5) * 120 * size)); // k * 0.1 keeps tops from flickering
     }
   }
   const o = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial({ color: 0xffe2d6 }), list.length);
