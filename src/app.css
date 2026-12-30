@@ -335,3 +335,30 @@ button.prompt {
     display: flex;
   }
 }
+.cheats {
+  padding: 20px 24px;
+  background: #14161f;
+  border: 3px solid #8b8b8b;
+  color: inherit;
+  text-align: center;
+}
+.cheats h2 {
+  margin: 0 0 16px;
+}
+.cheats form {
+  display: flex;
+  gap: 8px;
+}
+.cheats input {
+  padding: 6px 10px;
+  border: 3px solid #8b8b8b;
+  background: #000;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  text-transform: uppercase;
+}
+.cheats p {
+  min-height: 1.3em;
+  color: #ffd98a;
+}

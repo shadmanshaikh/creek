@@ -43,8 +43,8 @@ const LockIcon = () => (
 );
 
 export default function Home() {
-  let canvas!: HTMLCanvasElement, minimap!: HTMLCanvasElement;
-  let game: { stop(): void; setThird(v: boolean): void; setMuted(v: boolean): void; buy(i: number): void; shopPictures: string[] } | undefined;
+  let canvas!: HTMLCanvasElement, minimap!: HTMLCanvasElement, cheats!: HTMLDialogElement, code!: HTMLInputElement;
+  let game: { stop(): void; setThird(v: boolean): void; setMuted(v: boolean): void; buy(i: number): void; cheat(code: string): boolean; shopPictures: string[] } | undefined;
   const [status, setStatus] = createSignal<"loading" | "ready" | "playing" | "failed">("loading");
   const [zone, setZone] = createSignal("");
   const [prompt, setPrompt] = createSignal("");
@@ -61,6 +61,11 @@ export default function Home() {
     setShopping(false);
     if (!touch()) return canvas.requestPointerLock();
     setStatus("playing");
+  };
+  const [cheated, setCheated] = createSignal("");
+  const openCheats = () => {
+    setCheated("");
+    cheats.showModal();
   };
   const toggleView = () => setThird(v => !v);
   const [muted, setMuted] = createSignal(false);
@@ -92,7 +97,7 @@ export default function Home() {
     import("~/game/game")
       .then(({ startGame }) => {
         if (gone) return;
-        game = startGame(canvas, minimap, { zone: setZone, prompt: setPrompt, job: setJob, wallet: setWallet, owned: setOwned, toggleView, toggleSound, locked: v => {
+        game = startGame(canvas, minimap, { zone: setZone, prompt: setPrompt, job: setJob, wallet: setWallet, owned: setOwned, toggleView, toggleSound, openCheats, locked: v => {
           setStatus(v ? "playing" : "ready");
           if (v) setShopping(false);
         } });
@@ -188,6 +193,20 @@ export default function Home() {
           </Show>
         </div>
       </Show>
+      {/* Typing must not steer the game, which listens on the window. */}
+      <dialog ref={cheats} class="cheats" aria-labelledby="cheats" on:keydown={e => e.stopPropagation()}>
+        <h2 id="cheats">Cheat codes</h2>
+        <form onSubmit={e => {
+          e.preventDefault();
+          setCheated(game?.cheat(code.value) ? "Cheat activated" : "Unknown code");
+          code.value = "";
+        }}>
+          <input ref={code} aria-label="Cheat code" autocomplete="off" spellcheck={false} required autofocus />
+          <button>Enter</button>
+        </form>
+        <p role="status">{cheated()}</p>
+        <button onClick={() => { cheats.close(); play(); }}>Close</button>
+      </dialog>
       <div class="rotate">
         <p>Turn your phone sideways to play</p>
         <Show when={canTurn()}><button>Go landscape</button></Show>

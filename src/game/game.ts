@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
-import type { ItemId } from "./items";
+import { cheat, type ItemId } from "./items";
 import { createJobs } from "./jobs";
 import { blueLine, buildings, corners, crossing, decks, groundAt, kfc, lands, metro, parks, places, ring, roads, shop, stalls, streets, zones, type P } from "./map";
 import { createPlayer } from "./player";
@@ -20,6 +20,7 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
   locked(v: boolean): void;
   toggleView(): void;
   toggleSound(): void;
+  openCheats(): void;
 }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   // Phones pack 2 to 3 pixels into one CSS pixel: below half of that the picture looks blurry.
@@ -56,6 +57,11 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
     if (e.code === "KeyE") player.use(), jobs.use();
     if (e.code === "KeyV") on.toggleView();
     if (e.code === "KeyM") on.toggleSound();
+    if (e.code === "KeyQ" && e.shiftKey) {
+      e.preventDefault(); // or the Q lands in the input
+      controls.unlock();
+      on.openCheats();
+    }
     if (e.code === "Space") e.preventDefault();
   }, listen);
   addEventListener("keyup", e => keys.delete(e.code), listen);
@@ -138,6 +144,12 @@ export function startGame(canvas: HTMLCanvasElement, minimap: HTMLCanvasElement,
     setThird: player.setThird,
     setMuted: sound.setMuted,
     buy: player.buy,
+    /** Applies a cheat code. Returns false when there is no such code. */
+    cheat(code: string) {
+      const got = cheat(code, save.wallet, save.owned);
+      if (got) store(Object.assign(save, got));
+      return !!got;
+    },
     shopPictures,
     stop() {
       off.abort();

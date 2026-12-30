@@ -12,3 +12,12 @@ export function purchase(i: number, wallet: number, owned: readonly ItemId[]) {
   const item = items[i];
   return item && wallet >= item.price && !owned.includes(item.id) ? { wallet: wallet - item.price, owned: [...owned, item.id] } : null;
 }
+
+/** Wallet and belongings after typing a cheat code, or null when there is no such code. */
+export function cheat(code: string, wallet: number, owned: ItemId[]) {
+  switch (code.trim().toUpperCase()) {
+    case "MONEY": return { wallet: wallet + 1000, owned };
+    case "GARAGE": return { wallet, owned: items.map(i => i.id) };
+    default: return null;
+  }
+}
